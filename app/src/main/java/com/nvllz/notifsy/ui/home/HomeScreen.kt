@@ -166,6 +166,8 @@ fun HomeScreen(
     onOpen: (String) -> Unit,
     onArchive: (Reminder) -> Unit,
     onDelete: (Reminder) -> Unit,
+    onDone: (Reminder) -> Unit,
+    onSnooze: (Reminder) -> Unit,
     onArchiveSelected: (List<Reminder>) -> Unit,
     onDeleteSelected: (List<Reminder>) -> Unit,
     overviewId: String?,
@@ -572,6 +574,14 @@ fun HomeScreen(
                 onDelete = {
                     onOverviewIdChange(null)
                     onDelete(reminder)
+                },
+                onDone = {
+                    onOverviewIdChange(null)
+                    onDone(reminder)
+                },
+                onSnooze = {
+                    onOverviewIdChange(null)
+                    onSnooze(reminder)
                 },
                 onDismiss = { onOverviewIdChange(null) },
             )

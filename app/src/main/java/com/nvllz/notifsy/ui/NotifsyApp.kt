@@ -60,6 +60,7 @@ import com.nvllz.notifsy.ui.edit.ReminderDraft
 import com.nvllz.notifsy.ui.home.HomeScreen
 import com.nvllz.notifsy.ui.settings.SettingsScreen
 import com.nvllz.notifsy.util.AppPreferences
+import com.nvllz.notifsy.util.DateTimeText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -365,6 +366,25 @@ fun NotifsyApp(
                                         reminder.title,
                                     ),
                                     batch.token,
+                                )
+                            }
+                        },
+                        onDone = { reminder ->
+                            scope.launch { repository.done(reminder.id) }
+                        },
+                        onSnooze = { reminder ->
+                            scope.launch {
+                                val snoozed = repository.snooze(
+                                    reminder.id,
+                                    AppPreferences.snoozeMinutes,
+                                ) ?: return@launch
+                                val until = snoozed.snoozedUntil ?: return@launch
+                                toast.show(
+                                    context.getString(
+                                        R.string.snoozed_until,
+                                        DateTimeText.time(context, until.toLocalTime()),
+                                    ),
+                                    ToastKind.INFO,
                                 )
                             }
                         },

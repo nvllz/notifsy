@@ -88,6 +88,8 @@ fun ReminderOverviewDialog(
     onEdit: (() -> Unit)?,
     onArchive: (() -> Unit)?,
     onDelete: () -> Unit,
+    onDone: (() -> Unit)? = null,
+    onSnooze: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onRestore: (() -> Unit)? = null,
 ) {
@@ -318,7 +320,12 @@ fun ReminderOverviewDialog(
                     } else {
                         val scheduledValue = context.getString(
                             R.string.time_at,
-                            DateTimeText.date(dateTime.toLocalDate(), datePattern),
+                            DateTimeText.dateSummary(
+                                context,
+                                dateTime.toLocalDate(),
+                                nowValue.toLocalDate(),
+                                datePattern,
+                            ),
                             DateTimeText.time(context, dateTime.toLocalTime()),
                         )
                         OverviewPrefixed(
@@ -431,6 +438,32 @@ fun ReminderOverviewDialog(
                             )
                         }
                     } else {
+                        if (reminder.lastFiredAt != null && (onDone != null || onSnooze != null)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                onDone?.let { done ->
+                                    OverviewAction(
+                                        icon = R.drawable.ic_check,
+                                        label = stringResource(R.string.action_done),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        onClick = done,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                onSnooze?.let { snooze ->
+                                    OverviewAction(
+                                        icon = R.drawable.ic_hourglass,
+                                        label = stringResource(R.string.notification_action_snooze),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        onClick = snooze,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                        }
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -481,7 +514,7 @@ private fun FittedValueText(
     val baseStyle = LocalTextStyle.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
         val availableWidth = constraints.maxWidth
         val fontSize = remember(
             text,
@@ -531,15 +564,15 @@ private fun OverviewPrefixed(
     val indication = if (showIndication) LocalIndication.current else null
     Row(
         Modifier.fillMaxWidth()
+            .heightIn(min = 36.dp)
             .then(
                 if (onClick != null) {
-                    Modifier.heightIn(min = 44.dp)
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = indication,
-                            role = Role.Button,
-                            onClick = onClick,
-                        )
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = indication,
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
                 } else {
                     Modifier
                 },
@@ -557,6 +590,7 @@ private fun OverviewPrefixed(
         Text(
             prefix,
             fontSize = 14.sp,
+            lineHeight = 19.sp,
             fontWeight = FontWeight.SemiBold,
             color = resolvedTint,
         )
@@ -579,7 +613,7 @@ private fun OverviewPrefixed(
 @Composable
 private fun OverviewValue(icon: Int, value: String) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 7.dp),
+        Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
