@@ -30,23 +30,24 @@ import kotlin.math.roundToInt
 
 private const val FINE_MAX_MINUTES = 120
 private const val FINE_SPAN = 0.62f
-private val coarseMinutes = listOf(240, 360, 480, 720, 1440)
+private val coarseMinutes = listOf(120, 240, 360, 480, 720, 1440)
 
 private fun positionOf(minutes: Int): Float = when {
     minutes <= FINE_MAX_MINUTES ->
         minutes.coerceAtLeast(0) / FINE_MAX_MINUTES.toFloat() * FINE_SPAN
     else -> {
         val index = coarseMinutes.indices.minByOrNull { abs(coarseMinutes[it] - minutes) } ?: 0
-        FINE_SPAN + (1f - FINE_SPAN) * (index + 1) / coarseMinutes.size
+        FINE_SPAN + (1f - FINE_SPAN) * index / coarseMinutes.lastIndex
     }
 }
 
 private fun minutesAt(position: Float): Int = if (position <= FINE_SPAN) {
     (position / FINE_SPAN * FINE_MAX_MINUTES).roundToInt().coerceIn(0, FINE_MAX_MINUTES)
 } else {
-    val slot = ((position - FINE_SPAN) / (1f - FINE_SPAN) * coarseMinutes.size)
+    val index = ((position - FINE_SPAN) / (1f - FINE_SPAN) * coarseMinutes.lastIndex)
         .roundToInt()
-    coarseMinutes[(slot - 1).coerceIn(0, coarseMinutes.lastIndex)]
+        .coerceIn(0, coarseMinutes.lastIndex)
+    coarseMinutes[index]
 }
 
 @Composable
