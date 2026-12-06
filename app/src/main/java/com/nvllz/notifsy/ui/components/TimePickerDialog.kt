@@ -2,8 +2,10 @@ package com.nvllz.notifsy.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,12 +72,12 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private val durationPart = Regex("""(\d+)\s*([dhms])""")
 private const val MAX_DURATION_SECONDS = 10L * 365 * 24 * 60 * 60
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TimePickerDialog(
     initialDate: LocalDate,
@@ -88,13 +90,60 @@ fun TimePickerDialog(
     initialTime: LocalTime? = null,
 ) {
     val context = LocalContext.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    val maxContentHeight = (LocalConfiguration.current.screenHeightDp - 180)
-        .coerceIn(160, 420).dp
     val openedAt = remember { LocalDateTime.now(clock) }
     val today = remember { openedAt.toLocalDate() }
     val initialClock = remember(initialTime) { initialTime ?: openedAt.toLocalTime() }
     val chipsAvailable = initialDate == today
+    val hourFocus = remember { FocusRequester() }
+    var selected by remember { mutableStateOf(LocalDateTime.of(initialDate, initialClock)) }
+    var valid by remember { mutableStateOf(true) }
+
+    NotifsyDialog(
+        title = stringResource(
+            R.string.dialog_time_header,
+            DateTimeText.relative(
+                context,
+                selected,
+                datePattern,
+                openedAt,
+                weekStartsOn = firstDayOfWeek,
+            ),
+        ),
+        onDismiss = onDismiss,
+        confirmText = stringResource(R.string.ok),
+        confirmEnabled = valid,
+        onConfirm = { onConfirm(selected) },
+        keyboardOnOpen = true,
+        initialFocus = hourFocus,
+    ) {
+        TimePickerBody(
+            initialDate = initialDate,
+            initialTime = initialClock,
+            is24Hour = is24Hour,
+            clock = clock,
+            chipsAvailable = chipsAvailable,
+            hourFocus = hourFocus,
+            onSelectedChange = { selected = it },
+            onValidityChange = { valid = it },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TimePickerBody(
+    initialDate: LocalDate,
+    initialTime: LocalTime,
+    is24Hour: Boolean,
+    clock: Clock,
+    chipsAvailable: Boolean,
+    hourFocus: FocusRequester,
+    onSelectedChange: (LocalDateTime) -> Unit,
+    onValidityChange: (Boolean) -> Unit = {},
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val maxContentHeight = (LocalConfiguration.current.screenHeightDp - 180)
+        .coerceIn(160, 420).dp
     val amLabel = remember {
         LocalTime.of(9, 0).format(DateTimeFormatter.ofPattern("a", Locale.getDefault()))
     }
@@ -102,16 +151,15 @@ fun TimePickerDialog(
         LocalTime.of(15, 0).format(DateTimeFormatter.ofPattern("a", Locale.getDefault()))
     }
     var targetDate by remember { mutableStateOf(initialDate) }
-    var hour24 by remember { mutableIntStateOf(initialClock.hour) }
-    var minute by remember { mutableIntStateOf(initialClock.minute) }
-    var second by remember { mutableIntStateOf(initialClock.second) }
-    var hourText by remember { mutableStateOf(timeText(displayHour(initialClock.hour, is24Hour))) }
-    var minuteText by remember { mutableStateOf(timeText(initialClock.minute)) }
+    var hour24 by remember { mutableIntStateOf(initialTime.hour) }
+    var minute by remember { mutableIntStateOf(initialTime.minute) }
+    var second by remember { mutableIntStateOf(initialTime.second) }
+    var hourText by remember { mutableStateOf(timeText(displayHour(initialTime.hour, is24Hour))) }
+    var minuteText by remember { mutableStateOf(timeText(initialTime.minute)) }
     var hourFocused by remember { mutableStateOf(false) }
     var minuteFocused by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     var customText by remember { mutableStateOf("") }
-    val hourFocus = remember { FocusRequester() }
     val minuteFocus = remember { FocusRequester() }
     val customFocus = remember { FocusRequester() }
     val customDuration = parseDuration(customText)
@@ -126,14 +174,37 @@ fun TimePickerDialog(
         minuteText = timeText(minute)
     }
 
-    fun targetFor(duration: Duration): LocalDateTime =
-        LocalDateTime.now(clock).withNano(0).plus(duration)
+    fun currentSelected(): LocalDateTime =
+        LocalDateTime.of(targetDate, LocalTime.of(hour24, minute, second))
 
-    fun applyRelative(duration: Duration) {
-        keyboard?.hide()
+    fun applyAdd(duration: Duration, focus: FocusRequester) {
+        val now = LocalDateTime.now(clock).withNano(0)
+        val selectedNow = currentSelected()
+        val start = if (
+            selectedNow.truncatedTo(ChronoUnit.MINUTES) <
+            now.truncatedTo(ChronoUnit.MINUTES)
+        ) {
+            now
+        } else {
+            selectedNow
+        }
         customText = ""
-        setTime(targetFor(duration))
+        setTime(start.plus(duration))
+        focus.requestFocus()
     }
+
+    fun applySubtract(duration: Duration) {
+        val nowMinute = LocalDateTime.now(clock)
+            .withNano(0)
+            .truncatedTo(ChronoUnit.MINUTES)
+        val target = currentSelected().minus(duration)
+        if (target.truncatedTo(ChronoUnit.MINUTES) < nowMinute) return
+        customText = ""
+        setTime(target)
+    }
+
+    fun fromNow(duration: Duration): LocalDateTime =
+        LocalDateTime.now(clock).withNano(0).plus(duration)
 
     fun onHourInput(value: TextFieldValue) {
         val digits = value.text.filter { it.isDigit() }
@@ -191,6 +262,10 @@ fun TimePickerDialog(
         hourText = timeText(displayHour(hour24, is24Hour))
     }
 
+    LaunchedEffect(selected) {
+        onSelectedChange(selected)
+    }
+
     LaunchedEffect(hourFocused) {
         if (hourFocused) {
             hourText = hourText.copy(selection = TextRange(hourText.text.length))
@@ -207,6 +282,10 @@ fun TimePickerDialog(
         }
     }
 
+    LaunchedEffect(expanded, customText) {
+        onValidityChange(!expanded || customText.isBlank() || customDuration != null)
+    }
+
     LaunchedEffect(expanded) {
         if (expanded) {
             repeat(3) {
@@ -216,149 +295,119 @@ fun TimePickerDialog(
         }
     }
 
-    NotifsyDialog(
-        title = stringResource(
-            R.string.dialog_time_header,
-            DateTimeText.relative(
-                context,
-                selected,
-                datePattern,
-                openedAt,
-                weekStartsOn = firstDayOfWeek,
-            ),
-        ),
-        onDismiss = onDismiss,
-        confirmText = stringResource(R.string.ok),
-        confirmEnabled = !expanded || customText.isBlank() || customDuration != null,
-        onConfirm = { onConfirm(selected) },
-        keyboardOnOpen = true,
-        initialFocus = hourFocus,
-    ) {
-        Column(Modifier.heightIn(max = maxContentHeight).verticalScroll(rememberScrollState())) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TimeField(
-                    value = hourText,
-                    onValueChange = ::onHourInput,
-                    selected = hourFocused,
-                    fieldDescription = stringResource(R.string.time_field_hour),
-                    focusRequester = hourFocus,
-                    onFocus = { hourFocused = it },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Next,
-                    ),
-                    keyboardActions = KeyboardActions(onNext = { minuteFocus.requestFocus() }),
-                )
-                Text(
-                    ":",
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = NotifsyTheme.colors.accent,
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                )
-                TimeField(
-                    value = minuteText,
-                    onValueChange = ::onMinuteInput,
-                    selected = minuteFocused,
-                    fieldDescription = stringResource(R.string.time_field_minute),
-                    focusRequester = minuteFocus,
-                    onFocus = { minuteFocused = it },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
-                )
-                if (!is24Hour) {
-                    Spacer(Modifier.width(8.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PeriodChip(amLabel, selected = hour24 < 12) {
-                            if (hour24 >= 12) togglePeriod()
-                        }
-                        PeriodChip(pmLabel, selected = hour24 >= 12) {
-                            if (hour24 < 12) togglePeriod()
-                        }
+    Column(Modifier.heightIn(max = maxContentHeight).verticalScroll(rememberScrollState())) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TimeField(
+                value = hourText,
+                onValueChange = ::onHourInput,
+                selected = hourFocused,
+                fieldDescription = stringResource(R.string.time_field_hour),
+                focusRequester = hourFocus,
+                onFocus = { hourFocused = it },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Next,
+                ),
+                keyboardActions = KeyboardActions(onNext = { minuteFocus.requestFocus() }),
+            )
+            Text(
+                ":",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = NotifsyTheme.colors.accent,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+            TimeField(
+                value = minuteText,
+                onValueChange = ::onMinuteInput,
+                selected = minuteFocused,
+                fieldDescription = stringResource(R.string.time_field_minute),
+                focusRequester = minuteFocus,
+                onFocus = { minuteFocused = it },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
+            )
+            if (!is24Hour) {
+                Spacer(Modifier.width(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PeriodChip(amLabel, selected = hour24 < 12) {
+                        if (hour24 >= 12) togglePeriod()
+                    }
+                    PeriodChip(pmLabel, selected = hour24 >= 12) {
+                        if (hour24 < 12) togglePeriod()
                     }
                 }
             }
-            if (chipsAvailable) {
-                Spacer(Modifier.height(20.dp))
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        8.dp,
-                        Alignment.CenterHorizontally,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    QuickDurationChip(stringResource(R.string.time_chip_5m)) {
-                        applyRelative(Duration.ofMinutes(5))
-                    }
-                    QuickDurationChip(stringResource(R.string.time_chip_10m)) {
-                        applyRelative(Duration.ofMinutes(10))
-                    }
-                    QuickDurationChip(stringResource(R.string.time_chip_15m)) {
-                        applyRelative(Duration.ofMinutes(15))
-                    }
-                    if (expanded) {
-                        QuickDurationChip(stringResource(R.string.time_chip_30m)) {
-                            applyRelative(Duration.ofMinutes(30))
-                        }
-                        QuickDurationChip(stringResource(R.string.time_chip_1h)) {
-                            applyRelative(Duration.ofHours(1))
-                        }
-                        QuickDurationChip(stringResource(R.string.time_chip_2h)) {
-                            applyRelative(Duration.ofHours(2))
-                        }
-                        QuickDurationChip(stringResource(R.string.time_chip_6h)) {
-                            applyRelative(Duration.ofHours(6))
-                        }
-                        QuickDurationChip(stringResource(R.string.time_chip_12h)) {
-                            applyRelative(Duration.ofHours(12))
-                        }
-                    } else {
-                        QuickDurationChip(
-                            label = stringResource(R.string.time_chip_custom),
-                            description = stringResource(R.string.time_chip_custom_description),
-                        ) {
-                            expanded = true
-                        }
-                    }
+        }
+        if (chipsAvailable) {
+            Spacer(Modifier.height(20.dp))
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    8.dp,
+                    Alignment.CenterHorizontally,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                QuickDurationChip(
+                    label = stringResource(R.string.time_chip_1m),
+                    onClick = { applyAdd(Duration.ofMinutes(1), minuteFocus) },
+                    onLongClick = { applySubtract(Duration.ofMinutes(1)) },
+                )
+                QuickDurationChip(
+                    label = stringResource(R.string.time_chip_5m),
+                    onClick = { applyAdd(Duration.ofMinutes(5), minuteFocus) },
+                    onLongClick = { applySubtract(Duration.ofMinutes(5)) },
+                )
+                QuickDurationChip(
+                    label = stringResource(R.string.time_chip_1h),
+                    onClick = { applyAdd(Duration.ofHours(1), hourFocus) },
+                    onLongClick = { applySubtract(Duration.ofHours(1)) },
+                )
+                if (!expanded) {
+                    QuickDurationChip(
+                        label = stringResource(R.string.time_chip_custom),
+                        description = stringResource(R.string.time_chip_custom_description),
+                        onClick = { expanded = true },
+                    )
                 }
-                if (expanded) {
-                    Spacer(Modifier.height(18.dp))
+            }
+            if (expanded) {
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    stringResource(R.string.time_duration_label),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = NotifsyTheme.colors.accent,
+                )
+                Spacer(Modifier.height(6.dp))
+                FormTextField(
+                    value = customText,
+                    onValueChange = { text ->
+                        customText = text
+                        parseDuration(text)?.let { duration -> setTime(fromNow(duration)) }
+                    },
+                    placeholder = stringResource(R.string.time_duration_placeholder),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Done,
+                    ),
+                    focusRequester = customFocus,
+                )
+                if (customText.isNotBlank() && customDuration == null) {
                     Text(
-                        stringResource(R.string.time_duration_label),
+                        stringResource(R.string.time_duration_invalid),
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = NotifsyTheme.colors.accent,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 6.dp),
                     )
-                    Spacer(Modifier.height(6.dp))
-                    FormTextField(
-                        value = customText,
-                        onValueChange = { text ->
-                            customText = text
-                            parseDuration(text)?.let { duration -> setTime(targetFor(duration)) }
-                        },
-                        placeholder = stringResource(R.string.time_duration_placeholder),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Text,
-                            imeAction = ImeAction.Done,
-                        ),
-                        focusRequester = customFocus,
-                    )
-                    if (customText.isNotBlank() && customDuration == null) {
-                        Text(
-                            stringResource(R.string.time_duration_invalid),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
-                    }
                 }
             }
         }
@@ -451,11 +500,13 @@ internal fun PeriodChip(label: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun QuickDurationChip(
     label: String,
     description: String? = null,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val semanticsModifier = if (description != null) {
         Modifier.clearAndSetSemantics { contentDescription = description }
@@ -471,7 +522,11 @@ private fun QuickDurationChip(
         modifier = Modifier
             .clip(CircleShape)
             .background(NotifsyTheme.colors.muted)
-            .clickable(role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .then(semanticsModifier),
     )

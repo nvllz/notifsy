@@ -50,7 +50,7 @@ data class ReminderDraft(
 
     companion object {
         fun defaultSchedule(now: LocalDateTime): LocalDateTime =
-            now.plusHours(1).withMinute(0).withSecond(0).withNano(0)
+            now.withSecond(0).withNano(0)
 
         fun from(reminder: Reminder): ReminderDraft = ReminderDraft(
             title = reminder.title,

@@ -7,8 +7,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -123,11 +125,15 @@ fun DateTimePickerDialog(
 ) {
     val context = LocalContext.current
     val openedAt = remember { LocalDateTime.now(clock) }
+    val today = remember { openedAt.toLocalDate() }
+    val is24Hour = rememberIs24HourFormat()
     val anchorDate = remember { initialDate }
     val anchorTime = remember { initialTime }
     var step by remember { mutableStateOf(DateTimePickerStep.DATE) }
     var date by remember { mutableStateOf(initialDate) }
     var time by remember { mutableStateOf(initialTime) }
+    var timeValid by remember { mutableStateOf(true) }
+    var timeChips by remember { mutableStateOf(false) }
     val hourFocus = remember { FocusRequester() }
 
     NotifsyDialog(
@@ -140,14 +146,23 @@ fun DateTimePickerDialog(
                 openedAt,
                 firstDayOfWeek,
             )
-            DateTimePickerStep.TIME -> stringResource(R.string.setting_time)
+            DateTimePickerStep.TIME -> timeTitle(
+                context,
+                date,
+                time,
+                datePattern,
+                openedAt,
+                firstDayOfWeek,
+            )
         },
         onDismiss = onDismiss,
         confirmText = stringResource(R.string.ok),
+        confirmEnabled = step != DateTimePickerStep.TIME || timeValid,
         onConfirm = {
             when (step) {
                 DateTimePickerStep.DATE -> {
                     onDateChange(date)
+                    timeChips = date == today
                     step = DateTimePickerStep.TIME
                 }
                 DateTimePickerStep.TIME -> onConfirm(LocalDateTime.of(date, time))
@@ -172,10 +187,18 @@ fun DateTimePickerDialog(
                     minDate = minDate,
                     clock = clock,
                 )
-                DateTimePickerStep.TIME -> TimeOfDayPickerContent(
-                    initial = anchorTime,
-                    onTimeChange = { time = it },
+                DateTimePickerStep.TIME -> TimePickerBody(
+                    initialDate = date,
+                    initialTime = anchorTime,
+                    is24Hour = is24Hour,
+                    clock = clock,
+                    chipsAvailable = timeChips,
                     hourFocus = hourFocus,
+                    onSelectedChange = { value ->
+                        date = value.toLocalDate()
+                        time = value.toLocalTime()
+                    },
+                    onValidityChange = { timeValid = it },
                 )
             }
         }
@@ -232,6 +255,9 @@ internal fun CalendarPickerContent(
 ) {
     val openedAt = remember { LocalDateTime.now(clock) }
     val today = remember { openedAt.toLocalDate() }
+    val earliest = remember(today, minDate) {
+        minDate?.takeIf { it.isAfter(today) } ?: today
+    }
     val firstMonth = remember(initialDate, minDate) {
         val initial = YearMonth.from(initialDate)
         val minimum = minDate?.let { YearMonth.from(it) }
@@ -252,6 +278,10 @@ internal fun CalendarPickerContent(
 
     fun selectDate(date: LocalDate) {
         onSelect(if (minDate != null && date.isBefore(minDate)) minDate else date)
+    }
+
+    fun selectSubtractedDate(date: LocalDate) {
+        selectDate(if (date.isBefore(earliest)) earliest else date)
     }
 
     Column {
@@ -380,16 +410,31 @@ internal fun CalendarPickerContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                DateChip(stringResource(R.string.day_today)) { selectDate(today) }
-                DateChip(stringResource(R.string.calendar_chip_day)) {
-                    selectDate(selected.plusDays(1))
-                }
-                DateChip(stringResource(R.string.calendar_chip_week)) {
-                    selectDate(selected.plusWeeks(1))
-                }
-                DateChip(stringResource(R.string.calendar_chip_month)) {
-                    selectDate(selected.plusMonths(1))
-                }
+                DateChip(
+                    label = stringResource(R.string.day_today),
+                    onClick = { selectDate(today) },
+                )
+                DateChip(
+                    label = stringResource(R.string.calendar_chip_day),
+                    onClick = { selectDate(selected.plusDays(1)) },
+                    onLongClick = {
+                        selectSubtractedDate(selected.minusDays(1))
+                    },
+                )
+                DateChip(
+                    label = stringResource(R.string.calendar_chip_week),
+                    onClick = { selectDate(selected.plusWeeks(1)) },
+                    onLongClick = {
+                        selectSubtractedDate(selected.minusWeeks(1))
+                    },
+                )
+                DateChip(
+                    label = stringResource(R.string.calendar_chip_month),
+                    onClick = { selectDate(selected.plusMonths(1)) },
+                    onLongClick = {
+                        selectSubtractedDate(selected.minusMonths(1))
+                    },
+                )
             }
         }
     }
@@ -399,8 +444,13 @@ private fun pageIndex(firstMonth: YearMonth, date: LocalDate): Int =
     ChronoUnit.MONTHS.between(firstMonth, YearMonth.from(date)).toInt()
         .coerceIn(0, CALENDAR_PAGE_COUNT - 1)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DateChip(label: String, onClick: () -> Unit) {
+private fun DateChip(
+    label: String,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
     Text(
         label,
         fontSize = 14.sp,
@@ -410,7 +460,11 @@ private fun DateChip(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .clip(CircleShape)
             .background(NotifsyTheme.colors.muted)
-            .clickable(role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
             .padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }
