@@ -161,6 +161,11 @@ class MainActivity : FragmentActivity() {
         app.appScope.launch { BackupManager.runAutomaticBackupIfDue(applicationContext) }
     }
 
+    override fun onPostResume() {
+        super.onPostResume()
+        BiometricLock.onPostResume(this, biometricLockEnabled)
+    }
+
     override fun onPause() {
         if (biometricLockEnabled || screenPrivacyEnabled) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

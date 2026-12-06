@@ -76,14 +76,21 @@ object BiometricLock {
             if (_locked.value) setLocked(false)
             return
         }
-        if (_locked.value && !autoPromptShown) {
-            autoPromptShown = true
-            showPrompt(
-                activity = activity,
-                title = activity.getString(R.string.biometric_unlock_title),
-                subtitle = activity.getString(R.string.biometric_unlock_subtitle),
-            )
-        }
+        maybeAutoPrompt(activity, enabled)
+    }
+
+    fun onPostResume(activity: Activity, enabled: Boolean) {
+        maybeAutoPrompt(activity, enabled)
+    }
+
+    private fun maybeAutoPrompt(activity: Activity, enabled: Boolean) {
+        if (!enabled || !isSupported(activity)) return
+        if (!_locked.value || autoPromptShown || isWithinGrace()) return
+        autoPromptShown = showPrompt(
+            activity = activity,
+            title = activity.getString(R.string.biometric_unlock_title),
+            subtitle = activity.getString(R.string.biometric_unlock_subtitle),
+        )
     }
 
     fun onStop(activity: Activity, enabled: Boolean, changingConfigurations: Boolean) {
@@ -115,7 +122,10 @@ object BiometricLock {
     }
 
     fun onActivityDestroyed(activity: Activity) {
-        if (promptActivity === activity) cancelPrompt()
+        if (promptActivity === activity) {
+            cancelPrompt()
+            autoPromptShown = false
+        }
     }
 
     fun showPrompt(
@@ -123,11 +133,11 @@ object BiometricLock {
         title: String,
         subtitle: String?,
         onSuccess: (() -> Unit)? = null,
-    ) {
-        val fragmentActivity = activity as? FragmentActivity ?: return
-        if (activity.isFinishing || activity.isDestroyed) return
-        if (activePrompt != null) return
-        if (!isSupported(activity)) return
+    ): Boolean {
+        val fragmentActivity = activity as? FragmentActivity ?: return false
+        if (activity.isFinishing || activity.isDestroyed) return false
+        if (activePrompt != null) return false
+        if (!isSupported(activity)) return false
 
         val session = authSession
         val token = Any()
@@ -151,12 +161,14 @@ object BiometricLock {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     if (promptToken !== token) return
                     finishPrompt()
+                    if (errorCode == BiometricPrompt.ERROR_CANCELED) autoPromptShown = false
                 }
 
                 override fun onAuthenticationFailed() = Unit
             },
         )
         activePrompt = prompt
+        autoPromptShown = true
 
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
@@ -167,9 +179,12 @@ object BiometricLock {
         if (subtitle != null) info.setSubtitle(subtitle)
         try {
             prompt.authenticate(info.build())
-        } catch (error: Exception) {
+        } catch (_: Exception) {
             finishPrompt()
+            autoPromptShown = false
+            return false
         }
+        return true
     }
 
     private fun setLocked(locked: Boolean) {
