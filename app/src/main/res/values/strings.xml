@@ -1,0 +1,552 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- App metadata -->
+    <string name="app_name" translatable="false">Notifsy</string>
+
+    <!-- Generic actions -->
+    <string name="action_new">New</string>
+    <string name="action_add">Add</string>
+    <string name="action_remove">Remove %1$s</string>
+    <string name="action_save">Save</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_hide">Hide</string>
+    <string name="action_unhide">Unhide</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_done">Done</string>
+    <string name="action_next">Next</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_keep_editing">Keep editing</string>
+    <string name="action_save_anyway">Save anyway</string>
+    <string name="action_set">Set</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+
+    <!-- Shared labels and format strings -->
+    <string name="last_day">Last day</string>
+    <string name="phrase_in">%1$s in %2$s</string>
+
+    <!-- Navigation and calendar -->
+    <string name="more_options">More options</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="calendar_chip_day">+1 day</string>
+    <string name="calendar_chip_week">+1 week</string>
+    <string name="calendar_chip_month">+1 month</string>
+
+    <!-- Screen: Onboarding -->
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_allow">Allow</string>
+    <string name="onboarding_allow_notifications">Allow notifications</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="onboarding_open_settings">Open settings</string>
+    <string name="onboarding_status_on">Allowed</string>
+    <string name="onboarding_status_off">Not allowed yet</string>
+    <string name="onboarding_status_blocked">Blocked by Android. Tap to open settings</string>
+    <string name="onboarding_welcome_headline">Reminders, without the noise.</string>
+    <string name="onboarding_feature_quick_title">Quick tile</string>
+    <string name="onboarding_feature_quick_body">Easy way to create reminders from Quick Settings menu.</string>
+    <string name="onboarding_feature_privacy_title">Private by design</string>
+    <string name="onboarding_feature_privacy_body">Data stays on your device. Optional biometric lock.</string>
+    <string name="onboarding_feature_temporary_title">Temporary notes</string>
+    <string name="onboarding_feature_temporary_body">Create reminders which are gone once marked done.</string>
+    <string name="onboarding_feature_flexible_title">Flexible and precise</string>
+    <string name="onboarding_feature_flexible_body">Schedule once or repeat every last Sunday of the month.</string>
+    <string name="onboarding_notifications_title">Make sure reminders reach you</string>
+    <string name="onboarding_notifications_body">Grant the permission so reminders can appear on time and be marked done or snoozed right from the notification.</string>
+    <string name="onboarding_notifications_row">Notifications</string>
+    <string name="onboarding_battery_label">Reliability</string>
+    <string name="onboarding_battery_title">Keep reminders on time</string>
+    <string name="onboarding_battery_body">Android may delay reminders when it tries to save battery. Excluding Notifsy from battery optimization helps it stay reliable. This is optional, but recommended.</string>
+    <string name="onboarding_battery_on">Allowed to run in the background</string>
+    <string name="onboarding_battery_off">Optimized by Android</string>
+    <string name="onboarding_battery_note">You can find this later in Settings.</string>
+
+    <!-- Screen: Home -->
+    <string name="home_empty_title">No reminders yet</string>
+    <string name="home_empty_body">Tap New to create your first reminder.</string>
+    <string name="section_immediate">Immediate</string>
+    <string name="section_scheduled">Scheduled</string>
+    <string name="section_repeating">Repeating</string>
+    <string name="show_hidden">Show hidden</string>
+    <string name="hide_hidden">Don\'t show hidden</string>
+    <string name="selection_clear">Deselect all</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="snackbar_reminder_deleted">&quot;%1$s&quot; deleted</string>
+    <string name="snackbar_reminder_archived">&quot;%1$s&quot; archived</string>
+    <plurals name="snackbar_reminders_archived">
+        <item quantity="one">%1$d reminder archived</item>
+        <item quantity="other">%1$d reminders archived</item>
+    </plurals>
+    <plurals name="snackbar_reminders_deleted">
+        <item quantity="one">%1$d reminder deleted</item>
+        <item quantity="other">%1$d reminders deleted</item>
+    </plurals>
+    <string name="snackbar_all_archived_deleted">All archived reminders deleted</string>
+
+    <!-- Screen: Search -->
+    <string name="search_open">Search</string>
+    <string name="search_hint">Search reminders</string>
+    <string name="search_close">Close search</string>
+    <string name="search_empty_title">No matches</string>
+    <string name="search_empty_body">Try a different search term.</string>
+
+    <!-- Screen: Archived -->
+    <string name="archived_title">Archived</string>
+    <string name="archived_empty">No archived reminders.</string>
+    <string name="delete_all_archived">Delete all archived</string>
+
+    <!-- Screen: Create / edit reminder -->
+    <string name="create_title">New reminder</string>
+    <string name="quick_add_title">Quick reminder</string>
+    <string name="quick_add_body_show">Show body</string>
+    <string name="quick_add_body_hide">Hide body</string>
+    <string name="edit_title">Edit reminder</string>
+    <string name="section_details">Details</string>
+    <string name="section_timing">Timing</string>
+    <string name="section_alerts">Alerts</string>
+    <string name="field_title">Title</string>
+    <string name="field_body">Body</string>
+    <string name="field_color">Color</string>
+    <string name="field_icon">Icon</string>
+    <string name="select_color">Select color</string>
+    <string name="select_icon">Select icon</string>
+
+    <!-- Screen: Create / edit reminder - timing -->
+    <string name="setting_schedule">Schedule</string>
+    <string name="setting_date">Date</string>
+    <string name="setting_time">Time</string>
+    <string name="time_chip_5m">+5m</string>
+    <string name="time_chip_10m">+10m</string>
+    <string name="time_chip_15m">+15m</string>
+    <string name="time_chip_30m">+30m</string>
+    <string name="time_chip_1h">+1h</string>
+    <string name="time_chip_2h">+2h</string>
+    <string name="time_chip_6h">+6h</string>
+    <string name="time_chip_12h">+12h</string>
+    <string name="time_chip_custom">…</string>
+    <string name="time_chip_custom_description">More durations</string>
+    <string name="time_field_hour">Hour</string>
+    <string name="time_field_minute">Minute</string>
+    <string name="time_duration_label">Time from now</string>
+    <string name="time_duration_placeholder">1m30s, 2h</string>
+    <string name="time_duration_invalid">Use a format like 1m30s or 2h.</string>
+    <string name="setting_temporary">Temporary</string>
+    <string name="setting_dismissible">Non-dismissible</string>
+    <string name="temporary_summary">Delete the reminder once marked as done or archived.</string>
+    <string name="dismissible_summary">Prevent swiping the reminder away from the notification area.</string>
+
+    <!-- Screen: Create / edit reminder - alerts -->
+    <string name="alert_style">Alert style</string>
+    <string name="alert_ring_vibrate">Ring and vibrate</string>
+    <string name="alert_vibrate_only">Vibration only</string>
+    <string name="alert_silent">Silent</string>
+    <string name="badge_dismissible">Dismissible</string>
+    <string name="badge_hidden">Hidden</string>
+
+    <!-- Screen: Repeat -->
+    <string name="repeat_screen_title">Repeat</string>
+    <string name="repeat_every">Every</string>
+    <plurals name="repeat_unit_minutes">
+        <item quantity="one">Minute</item>
+        <item quantity="other">Minutes</item>
+    </plurals>
+    <plurals name="repeat_unit_hours">
+        <item quantity="one">Hour</item>
+        <item quantity="other">Hours</item>
+    </plurals>
+    <plurals name="repeat_unit_days">
+        <item quantity="one">Day</item>
+        <item quantity="other">Days</item>
+    </plurals>
+    <plurals name="repeat_unit_weeks">
+        <item quantity="one">Week</item>
+        <item quantity="other">Weeks</item>
+    </plurals>
+    <plurals name="repeat_unit_months">
+        <item quantity="one">Month</item>
+        <item quantity="other">Months</item>
+    </plurals>
+    <plurals name="repeat_unit_years">
+        <item quantity="one">Year</item>
+        <item quantity="other">Years</item>
+    </plurals>
+    <string name="repeat_days_label">Repeat on</string>
+    <string name="repeat_days_hint">Leave empty to repeat on %1$s.</string>
+    <string name="repeat_info">The reminder moves to its next occurrence when you mark it done.</string>
+    <string name="repeat_days_of_month">Day of month</string>
+    <string name="repeat_days_of_month_hint">Leave empty to repeat on the %1$s day of the month.</string>
+    <string name="repeat_ordinal">%1$d%2$s</string>
+    <string name="repeat_ordinal_zero"></string>
+    <string name="repeat_ordinal_one">st</string>
+    <string name="repeat_ordinal_two">nd</string>
+    <string name="repeat_ordinal_few">rd</string>
+    <string name="repeat_ordinal_many"></string>
+    <string name="repeat_ordinal_other">th</string>
+    <string name="repeat_day_mode_weekday">Day of week</string>
+    <string name="repeat_weekday_first">1st</string>
+    <string name="repeat_weekday_second">2nd</string>
+    <string name="repeat_weekday_third">3rd</string>
+    <string name="repeat_weekday_fourth">4th</string>
+    <string name="repeat_weekday_last">Last</string>
+    <string name="repeat_weekday_hint">Leave empty to repeat on the day of the month instead.</string>
+    <string name="repeat_weekday_word_first">first</string>
+    <string name="repeat_weekday_word_second">second</string>
+    <string name="repeat_weekday_word_third">third</string>
+    <string name="repeat_weekday_word_fourth">fourth</string>
+    <string name="repeat_weekday_word_last">last</string>
+    <string name="repeat_weekday_phrase_multiple">the %1$s %2$s</string>
+    <string name="repeat_on_weekday">%1$s on %2$s</string>
+    <string name="repeat_on_weekday_compact">%1$s on a weekday</string>
+    <string name="repeat_last_day_value">the last day</string>
+    <string name="repeat_months_label">Repeat in</string>
+    <string name="repeat_months_hint">Leave empty to repeat in %1$s.</string>
+    <string name="repeat_times_label">Times of day</string>
+    <string name="repeat_time_anchor">Same as the reminder\'s time</string>
+    <string name="repeat_expiry">End date</string>
+    <string name="repeat_expiry_summary">Stop repeating after a date and time.</string>
+    <string name="repeat_until">Ends on</string>
+    <string name="repeat_end_action">After the last occurrence</string>
+    <string name="repeat_end_action_archive">Archive the reminder</string>
+    <string name="repeat_end_action_delete">Delete the reminder</string>
+    <string name="repeat_preview">Next occurrences</string>
+    <string name="repeat_preview_index">%1$d.</string>
+    <string name="repeat_show_more">Show more</string>
+    <string name="repeat_preview_none">No upcoming occurrence</string>
+    <string name="repeat_preview_single">No occurrences after this one.</string>
+    <string name="repeat_preview_all_skipped">Every upcoming occurrence matches a skip condition.</string>
+    <string name="repeat_preview_moved">Moved to the next allowed time</string>
+    <string name="repeat_until_invalid">The end must be on or after the first occurrence.</string>
+    <string name="repeat_interval_invalid">Enter a number from 1 to 9999.</string>
+
+    <!-- Screen: Repeat - summaries -->
+    <string name="repeat_at_times">%1$s at %2$s</string>
+    <string name="repeat_at_times_more">%1$s at %2$s and more</string>
+    <string name="repeat_on_day">%1$s on the %2$s</string>
+    <string name="repeat_on_last_day">%1$s on the last day</string>
+    <string name="repeat_on_month_days">%1$s on the %2$s</string>
+    <string name="repeat_on_days">%1$s on: %2$s</string>
+    <string name="repeat_every_months">Every %1$s</string>
+    <string name="repeat_on_selected_days">%1$s on selected days</string>
+    <string name="repeat_in_selected_months">%1$s in selected months</string>
+    <string name="repeat_on_selected_dates">%1$s on selected dates</string>
+    <plurals name="repeat_minutes">
+        <item quantity="one">Every minute</item>
+        <item quantity="other">Every %1$d minutes</item>
+    </plurals>
+    <plurals name="repeat_hours">
+        <item quantity="one">Every hour</item>
+        <item quantity="other">Every %1$d hours</item>
+    </plurals>
+    <plurals name="repeat_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="repeat_weeks">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="repeat_months">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="repeat_years">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+
+    <!-- Screen: Repeat - skip conditions -->
+    <string name="skip_section">Skip conditions</string>
+    <string name="skip_empty">Add a skip condition to exclude or move some occurrences.</string>
+    <string name="skip_any_hint_omit">An occurrence that matches any of these conditions is not shown.</string>
+    <string name="skip_any_hint_shift">An occurrence that matches any of these conditions is moved to the next allowed time.</string>
+    <string name="skip_anchor_hint">The first occurrence also matches a skip condition.</string>
+    <string name="skip_mode_label">When skipped</string>
+    <string name="skip_mode_omit">Don\'t notify</string>
+    <string name="skip_mode_shift">Move them to the next allowed time</string>
+    <string name="skip_mode_description">Choose what happens when an occurrence matches a skip condition.</string>
+    <string name="skip_mode_shift_unavailable">Moving to the next allowed time is available for minute, hourly, and daily repeats, and for weekly, monthly, or yearly repeats that happen once per period.</string>
+    <string name="skip_mode_omit_description">No notification is shown for these occurrences.</string>
+    <string name="skip_mode_shift_description">The notification is shown once the skip conditions no longer apply.</string>
+    <string name="skip_summary_skipping">%1$s, skipping %2$s</string>
+    <string name="skip_summary_avoiding">%1$s, avoiding %2$s</string>
+    <string name="skip_range">%1$s – %2$s</string>
+    <string name="skip_range_open">%1$s –</string>
+    <plurals name="skip_pill_days">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s</item>
+    </plurals>
+    <string name="skip_kind_title">Add a skip condition</string>
+    <string name="skip_kind_dates">Date range</string>
+    <string name="skip_kind_hours">Time range</string>
+    <string name="skip_weekdays_title">Days of the week</string>
+    <string name="skip_month_days_title">Days of the month</string>
+    <string name="skip_from_title">From %1$s</string>
+    <string name="skip_to_title">Until %1$s</string>
+    <string name="skip_days_label">Days</string>
+    <string name="skip_months_label">Only in</string>
+    <string name="skip_months_hint">Leave the months empty to skip these days in every month.</string>
+    <string name="skip_hours_hint">The end time can be earlier than the start time to cross midnight.</string>
+    <string name="skip_hours_invalid">The end time must be different from the start time.</string>
+
+    <!-- Screen: Overview card -->
+    <string name="overview_created">Created</string>
+    <string name="overview_expiry">Ends</string>
+    <string name="overview_snoozed_until">Snoozed until</string>
+
+    <!-- Colors -->
+    <string name="color_red">Red</string>
+    <string name="color_random">Random</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_cyan">Cyan</string>
+    <string name="color_indigo">Indigo</string>
+    <string name="color_brown">Brown</string>
+    <string name="color_gray">Gray</string>
+    <string name="color_maroon">Maroon</string>
+    <string name="color_olive">Olive</string>
+    <string name="color_slate">Slate</string>
+    <string name="color_lilac">Lilac</string>
+    <string name="color_pine">Pine</string>
+    <string name="color_coral">Coral</string>
+
+    <!-- Date and time formatting -->
+    <string name="time_today_at">Today %1$s</string>
+    <string name="time_yesterday_at">Yesterday %1$s</string>
+    <string name="time_tomorrow_at">Tomorrow %1$s</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="weekday_date">%1$s, %2$s</string>
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="time_at">%1$s %2$s</string>
+    <string name="tomorrow_at">tomorrow %1$s</string>
+    <string name="dialog_date_header">Date: %1$s</string>
+    <string name="dialog_time_header">Time: %1$s</string>
+    <string name="snoozed_until">Snoozed until %1$s</string>
+    <string name="archived_at">Archived %1$s</string>
+
+    <!-- Relative time -->
+    <string name="relative_soon">Soon</string>
+    <string name="relative_just_now">just now</string>
+    <string name="relative_in_hours_minutes">in %1$dh %2$dm</string>
+    <string name="relative_hours_minutes_ago">%1$dh %2$dm ago</string>
+    <plurals name="relative_in_minutes">
+        <item quantity="one">in %1$d min</item>
+        <item quantity="other">in %1$d mins</item>
+    </plurals>
+    <plurals name="relative_in_hours">
+        <item quantity="one">in %1$d hour</item>
+        <item quantity="other">in %1$d hours</item>
+    </plurals>
+    <plurals name="relative_in_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
+    </plurals>
+    <plurals name="relative_in_months">
+        <item quantity="one">in %1$d month</item>
+        <item quantity="other">in %1$d months</item>
+    </plurals>
+    <plurals name="relative_in_years">
+        <item quantity="one">in %1$d year</item>
+        <item quantity="other">in %1$d years</item>
+    </plurals>
+    <plurals name="relative_minutes_ago">
+        <item quantity="one">a minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
+    <plurals name="relative_hours_ago">
+        <item quantity="one">%1$d hour ago</item>
+        <item quantity="other">%1$d hours ago</item>
+    </plurals>
+    <plurals name="relative_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="relative_months_ago">
+        <item quantity="one">%1$d month ago</item>
+        <item quantity="other">%1$d months ago</item>
+    </plurals>
+    <plurals name="relative_years_ago">
+        <item quantity="one">%1$d year ago</item>
+        <item quantity="other">%1$d years ago</item>
+    </plurals>
+
+    <!-- Durations -->
+    <plurals name="duration_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="duration_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+
+    <!-- Screen: Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="section_general">General</string>
+    <string name="setting_date_format">Date format</string>
+    <string name="setting_first_day">First day of the week</string>
+    <string name="first_day_sunday">Sunday</string>
+    <string name="first_day_monday">Monday</string>
+    <string name="first_day_saturday">Saturday</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="setting_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <!-- Screen: Settings - privacy -->
+    <string name="section_privacy">Privacy</string>
+    <string name="setting_screen_privacy">Screen privacy</string>
+    <string name="setting_screen_privacy_summary">Hide app content in recent apps and block screenshots.</string>
+    <string name="setting_biometric_lock">Biometric lock</string>
+    <string name="setting_biometric_lock_summary">Require your fingerprint or screen lock to open Notifsy.</string>
+    <string name="biometric_lock_title">Notifsy is locked</string>
+    <string name="biometric_unlock_title">Unlock Notifsy</string>
+    <string name="biometric_unlock_subtitle">Use your fingerprint or screen lock</string>
+    <string name="biometric_enable_title">Turn on biometric lock</string>
+    <string name="biometric_disable_title">Turn off biometric lock</string>
+    <string name="biometric_enable_subtitle">Authenticate to confirm this change</string>
+    <string name="biometric_unlock_action">Unlock</string>
+    <string name="biometric_unavailable">Set up a screen lock first</string>
+
+    <!-- Screen: Settings - reminder defaults -->
+    <string name="setting_reminder_defaults">Reminder defaults</string>
+    <string name="setting_snooze_duration">Snooze duration</string>
+    <string name="snooze_default">Default (%1$s)</string>
+    <string name="snooze_slider_default">Default</string>
+    <string name="snooze_slider_max">24 hours</string>
+    <string name="setting_default_alert_style">Default alert style</string>
+    <string name="setting_default_dismissible">Non-dismissible by default</string>
+    <string name="setting_default_dismissible_summary">Prevent swiping the notification away until it is marked as done.</string>
+    <string name="setting_default_color">Default color</string>
+    <string name="setting_default_icon">Default icon</string>
+    <string name="setting_default_lowercase">Lowercase input</string>
+    <string name="setting_default_lowercase_summary">Start new titles and bodies with a lowercase letter.</string>
+    <string name="setting_default_temporary">Temporary by default</string>
+    <string name="setting_backup_include">Include reminders in system backup</string>
+    <string name="setting_backup_include_summary">Uses Android\'s system backup. Turn off to keep reminders out of Google\'s backup.</string>
+
+    <!-- Screen: Settings - system -->
+    <string name="section_app_data">App data</string>
+    <string name="section_system">System settings</string>
+    <string name="setting_notification_settings">Notification settings</string>
+    <string name="setting_system">System</string>
+    <string name="setting_blocked">Blocked — open system settings</string>
+    <string name="setting_exact_alarms">Exact alarms</string>
+    <string name="exact_alarms_allowed">Allowed</string>
+    <string name="exact_alarms_unavailable">Unavailable</string>
+    <string name="setting_battery_optimization">Battery optimization</string>
+    <string name="setting_battery_summary">Allow Notifsy to reach you on time</string>
+
+    <!-- Screen: Backup & restore -->
+    <string name="setting_backup_title">Backup</string>
+    <string name="setting_backup_summary">Export, restore, and automatic backups</string>
+    <string name="preference_import_title">Import</string>
+    <string name="preference_export_title">Export</string>
+    <string name="import_data_summary">Restore reminders and settings from a file</string>
+    <string name="backup_frequency">Automatic backup frequency</string>
+    <string name="backup_frequency_summary">%1$s · %2$s</string>
+    <string name="backup_last_minutes">%1$dm ago</string>
+    <string name="backup_last_days_hours_minutes">%1$dd %2$dh %3$dm ago</string>
+    <string name="backup_next_minutes">in %1$dm</string>
+    <string name="backup_next_days_hours_minutes">in %1$dd %2$dh %3$dm</string>
+    <string name="backup_frequency_disabled">Disabled</string>
+    <string name="backup_frequency_daily">Daily</string>
+    <string name="backup_frequency_every_2_days">Every 2 days</string>
+    <string name="backup_frequency_every_3_days">Every 3 days</string>
+    <string name="backup_frequency_weekly">Weekly</string>
+    <string name="backup_frequency_every_2_weeks">Every 2 weeks</string>
+    <string name="backup_frequency_monthly">Monthly</string>
+    <string name="backup_retention_count">Number of backups to keep</string>
+    <string name="backup_retention_all">All</string>
+    <string name="backup_location">Backup folder</string>
+    <string name="backup_location_not_set">Not set</string>
+    <string name="select_backup_location_first">Select a backup folder first</string>
+    <string name="backup_location_failed">Could not access that folder</string>
+    <string name="manual_backup">Manual backup</string>
+    <string name="backup_warning_title">Automatic backups are off</string>
+    <string name="backup_warning_body">Notifsy lost access to the backup folder. Tap to choose it again.</string>
+    <string name="backup_warning_dismiss">Dismiss warning</string>
+    <string name="notification_warning_title">Notifications are off</string>
+    <string name="notification_warning_body">Notifsy can\'t remind you without notifications. Tap to turn them on.</string>
+    <string name="warning">Warning</string>
+    <string name="import_warning_desc">This will delete ALL current reminders and replace them with the imported backup. This action cannot be undone. Continue?</string>
+    <string name="backup_export_successful">Export successful</string>
+    <string name="backup_import_successful">Import successful</string>
+    <string name="backup_import_settings_failed">Reminders imported, but settings could not be restored</string>
+    <string name="cannot_open_file">Cannot open file</string>
+
+    <!-- Screen: Backup & restore - encryption -->
+    <string name="backup_encryption_title">Encrypt backups</string>
+    <string name="backup_encryption_summary">Protect exported data with a password</string>
+    <string name="backup_encrypted_file_title">Encrypted backup</string>
+    <string name="backup_password_hint">Backup password</string>
+    <string name="backup_password_confirm_hint">Confirm password</string>
+    <string name="backup_encryption_enable_title">Set backup password</string>
+    <string name="backup_encryption_enable_message">Keep it safe: without the password, encrypted backups cannot be restored.</string>
+    <string name="backup_encryption_disable_title">Disable encryption</string>
+    <string name="backup_encryption_disable_message">Future backups will be saved unencrypted. Existing encrypted files still require the password.</string>
+    <string name="backup_password_mismatch">Passwords do not match</string>
+    <string name="backup_password_empty">Password cannot be empty</string>
+    <string name="backup_password_wrong">Wrong password</string>
+    <string name="backup_encryption_failed">Encryption failed</string>
+    <string name="backup_encrypted_snackbar">Backup encryption turned on</string>
+    <string name="backup_encryption_disabled_snackbar">Backup encryption turned off</string>
+    <string name="backup_encryption_disable_button">Disable</string>
+    <string name="backup_password_too_short">Use at least %1$d characters</string>
+
+    <!-- Screen: About -->
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_source_code">Source code</string>
+    <string name="about_source_code_summary" translatable="false">github.com/nvllz/notifsy</string>
+    <string name="about_report_bug">Report a bug</string>
+    <string name="about_author">Author</string>
+    <string name="about_author_summary" translatable="false">nvllz</string>
+
+    <!-- Dialogs -->
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">Your edits have not been saved.</string>
+    <string name="no_future_occurrences_title">No future occurrences</string>
+    <string name="no_future_occurrences_message">This repeat rule has no occurrences after the first one.</string>
+
+    <!-- Notifications -->
+    <string name="notification_action_snooze">Snooze</string>
+    <string name="channel_group_scheduled">Scheduled reminders</string>
+    <string name="channel_immediate">Immediate notifications</string>
+    <string name="channel_scheduled_ring_vibrate">Scheduled · ring and vibrate</string>
+    <string name="channel_scheduled_vibrate_only">Scheduled · vibration only</string>
+    <string name="channel_scheduled_silent">Scheduled · silent</string>
+
+    <!-- Debug -->
+    <string name="debug_section">Debug</string>
+    <string name="debug_generate_mock">Generate mock data</string>
+    <string name="debug_force_reconcile">Force reschedule</string>
+    <string name="debug_clear_data">Clear data</string>
+    <string name="debug_clear_notifications">Clear notifications</string>
+    <string name="debug_clear_settings">Clear settings</string>
+    <string name="debug_toast_mock_added">Mock reminders added</string>
+    <string name="debug_toast_reconciled">Reminders rescheduled</string>
+    <string name="debug_toast_notifications_cleared">Notifications cleared</string>
+    <string name="debug_toast_settings_cleared">Settings reset</string>
+
+</resources>

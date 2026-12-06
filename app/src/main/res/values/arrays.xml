@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Settings: date format -->
+    <string-array name="date_format_options">
+        <item>2012-12-31</item>
+        <item>31.12.2012</item>
+        <item>12/31/2012</item>
+        <item>31/12/2012</item>
+        <item>31-12-2012</item>
+    </string-array>
+    <string-array name="date_format_values">
+        <item>yyyy-MM-dd</item>
+        <item>dd.MM.yyyy</item>
+        <item>MM/dd/yyyy</item>
+        <item>dd/MM/yyyy</item>
+        <item>dd-MM-yyyy</item>
+    </string-array>
+
+    <!-- Backup: frequency -->
+    <string-array name="backup_frequency_entries">
+        <item>@string/backup_frequency_disabled</item>
+        <item>@string/backup_frequency_daily</item>
+        <item>@string/backup_frequency_every_2_days</item>
+        <item>@string/backup_frequency_every_3_days</item>
+        <item>@string/backup_frequency_weekly</item>
+        <item>@string/backup_frequency_every_2_weeks</item>
+        <item>@string/backup_frequency_monthly</item>
+    </string-array>
+    <string-array name="backup_frequency_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>7</item>
+        <item>14</item>
+        <item>30</item>
+    </string-array>
+
+</resources>
