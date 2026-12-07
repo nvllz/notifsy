@@ -7,6 +7,8 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import com.nvllz.notifsy.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,9 +19,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.lang.ref.WeakReference
 
 object BiometricLock {
     const val AWAY_TIMEOUT_MS = 60_000L
+    private val autoPromptRetryDelaysMs = longArrayOf(250L, 900L)
 
     private val _locked = MutableStateFlow(true)
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
@@ -30,11 +34,14 @@ object BiometricLock {
     private var backgroundedAt = 0L
     private var unlockedWhenBackgrounded = false
     private var autoPromptShown = false
+    private var featureEnabled = false
+    private var autoPromptRetryCount = 0
+    private var autoPromptRetryJob: Job? = null
     private var authSession = 0
     private var lockJob: Job? = null
 
     private var activePrompt: BiometricPrompt? = null
-    private var promptActivity: Activity? = null
+    private var promptActivity: WeakReference<Activity>? = null
     private var promptToken: Any? = null
 
     fun isSupported(context: Context): Boolean =
@@ -44,13 +51,16 @@ object BiometricLock {
         ) == BiometricManager.BIOMETRIC_SUCCESS
 
     fun setEnabled(enabled: Boolean) {
+        featureEnabled = enabled
         if (enabled) return
+        autoPromptRetryJob?.cancel()
         lockJob?.cancel()
         hasBackgrounded = false
         if (_locked.value) setLocked(false)
     }
 
     fun onStart(activity: Activity, enabled: Boolean) {
+        featureEnabled = enabled
         lockJob?.cancel()
         if (!enabled || !isSupported(activity)) {
             if (_locked.value) setLocked(false)
@@ -67,6 +77,8 @@ object BiometricLock {
     }
 
     fun onResume(activity: Activity, enabled: Boolean) {
+        featureEnabled = enabled
+        autoPromptRetryCount = 0
         if (!enabled || !isSupported(activity)) {
             if (_locked.value) setLocked(false)
             return
@@ -93,7 +105,31 @@ object BiometricLock {
         )
     }
 
+    private fun scheduleAutoPromptRetry(activity: Activity?) {
+        if (activity == null) return
+        val delayMs = autoPromptRetryDelaysMs.getOrNull(autoPromptRetryCount) ?: return
+        autoPromptRetryCount++
+        autoPromptRetryJob?.cancel()
+        autoPromptRetryJob = lockScope.launch {
+            delay(delayMs)
+            val lifecycle = (activity as? LifecycleOwner)?.lifecycle ?: return@launch
+            if (lifecycle.currentState != Lifecycle.State.RESUMED) return@launch
+            if (!featureEnabled || !_locked.value || autoPromptShown) return@launch
+            if (activePrompt != null) return@launch
+            maybeAutoPrompt(activity, featureEnabled)
+        }
+    }
+
+    private fun shouldRetryAfterError(errorCode: Int): Boolean = when (errorCode) {
+        BiometricPrompt.ERROR_CANCELED,
+        BiometricPrompt.ERROR_HW_UNAVAILABLE,
+        BiometricPrompt.ERROR_UNABLE_TO_PROCESS,
+        BiometricPrompt.ERROR_VENDOR -> true
+        else -> false
+    }
+
     fun onStop(activity: Activity, enabled: Boolean, changingConfigurations: Boolean) {
+        autoPromptRetryJob?.cancel()
         if (changingConfigurations) return
         if (activePrompt != null) return
         if (!enabled || !isSupported(activity)) {
@@ -122,10 +158,11 @@ object BiometricLock {
     }
 
     fun onActivityDestroyed(activity: Activity) {
-        if (promptActivity === activity) {
+        if (promptActivity?.get() === activity) {
             cancelPrompt()
             autoPromptShown = false
         }
+        autoPromptRetryJob?.cancel()
     }
 
     fun showPrompt(
@@ -142,7 +179,7 @@ object BiometricLock {
         val session = authSession
         val token = Any()
         promptToken = token
-        promptActivity = activity
+        promptActivity = WeakReference(activity)
 
         val prompt = BiometricPrompt(
             fragmentActivity,
@@ -160,8 +197,11 @@ object BiometricLock {
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     if (promptToken !== token) return
+                    val promptHost = promptActivity?.get()
                     finishPrompt()
-                    if (errorCode == BiometricPrompt.ERROR_CANCELED) autoPromptShown = false
+                    if (!shouldRetryAfterError(errorCode)) return
+                    autoPromptShown = false
+                    scheduleAutoPromptRetry(promptHost)
                 }
 
                 override fun onAuthenticationFailed() = Unit
@@ -182,12 +222,15 @@ object BiometricLock {
         } catch (_: Exception) {
             finishPrompt()
             autoPromptShown = false
+            scheduleAutoPromptRetry(activity)
             return false
         }
         return true
     }
 
     private fun setLocked(locked: Boolean) {
+        autoPromptRetryJob?.cancel()
+        autoPromptRetryCount = 0
         if (_locked.value == locked) return
         _locked.value = locked
         authSession++

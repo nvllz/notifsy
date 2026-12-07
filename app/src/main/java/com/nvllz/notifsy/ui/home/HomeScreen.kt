@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
@@ -131,9 +130,11 @@ private sealed interface HomeHeaderContent {
 
 private enum class HomeContent { Empty, Sections, Search, SearchEmpty }
 
-private class SectionAnimation(expanded: Boolean) {
+private class SectionAnimation(expanded: Boolean, hiddenShown: Boolean) {
     val progress = Animatable(if (expanded) 1f else 0f)
     var running by mutableStateOf(false)
+    val hiddenProgress = Animatable(if (hiddenShown) 1f else 0f)
+    var hiddenRunning by mutableStateOf(false)
 }
 
 @Composable
@@ -296,7 +297,10 @@ fun HomeScreen(
 
     val animations = remember {
         HomeSection.entries.associateWith { section ->
-            SectionAnimation(section.key !in collapsedSections)
+            SectionAnimation(
+                expanded = section.key !in collapsedSections,
+                hiddenShown = section.key in shownHiddenSections,
+            )
         }
     }
 
@@ -337,6 +341,20 @@ fun HomeScreen(
                 animationSpec = tween(SECTION_ANIMATION_MILLIS, easing = FastOutSlowInEasing),
             )
             animation.running = false
+        }
+    }
+
+    fun toggleHidden(section: HomeSection) {
+        val animation = animations.getValue(section)
+        val showing = section.key !in shownHiddenSections
+        animation.hiddenRunning = true
+        onToggleHiddenSection(section.key)
+        scope.launch {
+            animation.hiddenProgress.animateTo(
+                targetValue = if (showing) 1f else 0f,
+                animationSpec = tween(SECTION_ANIMATION_MILLIS, easing = FastOutSlowInEasing),
+            )
+            animation.hiddenRunning = false
         }
     }
 
@@ -477,9 +495,7 @@ fun HomeScreen(
                                         now = { now.value },
                                         datePattern = datePattern,
                                         onToggle = { toggleSection(HomeSection.Immediate) },
-                                        onToggleHidden = {
-                                            onToggleHiddenSection(HomeSection.Immediate.key)
-                                        },
+                                        onToggleHidden = { toggleHidden(HomeSection.Immediate) },
                                         onOpen = ::openOverview,
                                         selectedIds = selectedIds,
                                         onToggleSelected = ::toggleSelected,
@@ -495,9 +511,7 @@ fun HomeScreen(
                                         now = { now.value },
                                         datePattern = datePattern,
                                         onToggle = { toggleSection(HomeSection.Scheduled) },
-                                        onToggleHidden = {
-                                            onToggleHiddenSection(HomeSection.Scheduled.key)
-                                        },
+                                        onToggleHidden = { toggleHidden(HomeSection.Scheduled) },
                                         onOpen = ::openOverview,
                                         selectedIds = selectedIds,
                                         onToggleSelected = ::toggleSelected,
@@ -513,9 +527,7 @@ fun HomeScreen(
                                         now = { now.value },
                                         datePattern = datePattern,
                                         onToggle = { toggleSection(HomeSection.Repeating) },
-                                        onToggleHidden = {
-                                            onToggleHiddenSection(HomeSection.Repeating.key)
-                                        },
+                                        onToggleHidden = { toggleHidden(HomeSection.Repeating) },
                                         onOpen = ::openOverview,
                                         selectedIds = selectedIds,
                                         onToggleSelected = ::toggleSelected,
@@ -686,9 +698,13 @@ private fun LazyListScope.reminderSection(
     onToggleSelected: (String) -> Unit,
 ) {
     if (rows.isEmpty()) return
-    val visibleRows = if (hiddenShown) rows else rows.filterNot { it.hidden }
     val animation = animations.getValue(section)
-    val motionEnabled = animations.values.none { it.running }
+    val visibleRows = if (hiddenShown || animation.hiddenRunning) {
+        rows
+    } else {
+        rows.filterNot { it.hidden }
+    }
+    val motionEnabled = animations.values.none { it.running || it.hiddenRunning }
     item(key = section.key + ":header", contentType = "header") {
         val headerModifier = if (motionEnabled) {
             Modifier.animateItem(
@@ -727,7 +743,11 @@ private fun LazyListScope.reminderSection(
                     }
                 },
                 modifier = when {
-                    animation.running -> Modifier.sectionContentHeight(animation.progress)
+                    reminder.hidden && (animation.running || animation.hiddenRunning) ->
+                        Modifier.sectionContentHeight {
+                            animation.progress.value * animation.hiddenProgress.value
+                        }
+                    animation.running -> Modifier.sectionContentHeight { animation.progress.value }
                     motionEnabled -> animateReminderItem(fadeIn = false)
                     else -> Modifier
                 },
@@ -743,13 +763,14 @@ private fun LazyListScope.reminderSection(
 }
 
 private fun Modifier.sectionContentHeight(
-    progress: Animatable<Float, AnimationVector1D>,
+    progress: () -> Float,
 ): Modifier = clipToBounds()
     .layout { measurable, constraints ->
         val placeable = measurable.measure(
             constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity),
         )
-        val height = (placeable.height * progress.value).roundToInt()
+        val fraction = progress().coerceIn(0f, 1f)
+        val height = (placeable.height * fraction).roundToInt()
             .coerceIn(0, placeable.height)
         layout(placeable.width, height) {
             placeable.place(0, 0)

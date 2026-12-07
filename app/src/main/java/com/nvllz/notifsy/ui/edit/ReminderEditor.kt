@@ -730,6 +730,7 @@ fun ReminderEditor(
                 anchor = draft.dateTime ?: ReminderDraft.defaultSchedule(LocalDateTime.now(clock)),
                 calendarFirstDay = firstDayOfWeek,
                 datePattern = datePattern,
+                clock = clock,
                 onDone = { value ->
                     draft = draft.copy(repetition = value)
                     repeatVisible = false

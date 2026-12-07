@@ -370,10 +370,10 @@ fun NotifsyApp(
                             }
                         },
                         onDone = { reminder ->
-                            scope.launch { repository.done(reminder.id) }
+                            appScope.launch { repository.done(reminder.id) }
                         },
                         onSnooze = { reminder ->
-                            scope.launch {
+                            appScope.launch {
                                 val snoozed = repository.snooze(
                                     reminder.id,
                                     AppPreferences.snoozeMinutes,

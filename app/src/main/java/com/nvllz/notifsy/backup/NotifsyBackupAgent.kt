@@ -5,10 +5,12 @@ import android.app.backup.BackupDataInput
 import android.app.backup.BackupDataOutput
 import android.app.backup.FullBackupDataOutput
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import com.nvllz.notifsy.data.ReminderDatabase
 import com.nvllz.notifsy.util.AppPreferences
 
 private const val DATABASE_NAME = "notifsy.db"
+private const val TAG = "NotifsyBackupAgent"
 
 class NotifsyBackupAgent : BackupAgent() {
 
@@ -18,9 +20,10 @@ class NotifsyBackupAgent : BackupAgent() {
         val databaseFile = getDatabasePath(DATABASE_NAME)
         if (!databaseFile.exists()) return
         ReminderDatabase(this).use { database ->
-            database.writableDatabase
+            val checkpointed = database.writableDatabase
                 .rawQuery("PRAGMA wal_checkpoint(FULL)", null)
-                .use { it.moveToFirst() }
+                .use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == 0 }
+            if (!checkpointed) Log.w(TAG, "WAL checkpoint before backup did not complete")
         }
         fullBackupFile(databaseFile, data)
     }

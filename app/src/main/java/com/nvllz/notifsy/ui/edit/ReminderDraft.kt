@@ -5,7 +5,6 @@ import androidx.compose.runtime.saveable.listSaver
 import com.nvllz.notifsy.data.Reminder
 import com.nvllz.notifsy.data.ReminderIcons
 import com.nvllz.notifsy.data.RepeatEndAction
-import com.nvllz.notifsy.data.RepeatSchedule
 import com.nvllz.notifsy.data.Repetition
 import com.nvllz.notifsy.data.RepetitionType
 import com.nvllz.notifsy.data.ScheduledAlert
@@ -37,9 +36,6 @@ data class ReminderDraft(
     val isScheduled: Boolean get() = date != null
 
     val hasCompleteSchedule: Boolean get() = (date == null) == (time == null)
-
-    val repeatFirstOccurrence: LocalDateTime?
-        get() = repetition?.let { rep -> dateTime?.let { RepeatSchedule.firstOccurrence(it, rep) } }
 
     val hasValidRepeatEnd: Boolean
         get() {

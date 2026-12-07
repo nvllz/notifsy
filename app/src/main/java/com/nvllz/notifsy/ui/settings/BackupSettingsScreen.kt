@@ -186,7 +186,7 @@ fun BackupSettingsScreen(repository: ReminderRepository, onBack: () -> Unit) {
     ) { result ->
         val uri = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && uri != null) {
-            scope.launch {
+            appScope.launch {
                 val success = BackupManager.exportToUri(context, uri)
                 toast.show(
                     context.getString(
@@ -375,7 +375,7 @@ fun BackupSettingsScreen(repository: ReminderRepository, onBack: () -> Unit) {
                         icon = R.drawable.ic_backup,
                         checked = includeReminders,
                         onCheckedChange = { value ->
-                            scope.launch { AppPreferences.setBackupIncludeReminders(value) }
+                            appScope.launch { AppPreferences.setBackupIncludeReminders(value) }
                         },
                     )
                 }
@@ -486,7 +486,7 @@ fun BackupSettingsScreen(repository: ReminderRepository, onBack: () -> Unit) {
                         passwordError = null
                         passwordWorking = true
                         val entered = password.toCharArray()
-                        scope.launch {
+                        appScope.launch {
                             val success = withContext(Dispatchers.IO) {
                                 runCatching { BackupCrypto.setBackupPassword(context, entered) }
                                     .isSuccess

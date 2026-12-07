@@ -44,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +96,7 @@ fun RepeatScreen(
     datePattern: String,
     onDone: (Repetition) -> Unit,
     onBack: () -> Unit,
+    clock: Clock = SystemZoneClock,
 ) {
     val seededTimes = remember(initial, anchor) {
         when {
@@ -112,6 +114,14 @@ fun RepeatScreen(
             ),
         )
     }
+    val now = remember { LocalDateTime.now(clock) }
+    val previewStart = remember(anchor, rule, now) {
+        if (anchor.isAfter(now)) {
+            anchor
+        } else {
+            RepeatSchedule.nextOccurrenceAfter(anchor, rule, now) ?: anchor
+        }
+    }
     var anchorChipTime by rememberSaveable {
         mutableStateOf(anchor.toLocalTime().toString())
     }
@@ -123,8 +133,7 @@ fun RepeatScreen(
             initial.weekdaysOfMonth.sortedBy { it.value }.joinToString(",") { it.name },
         )
     }
-    var untilEnabled by rememberSaveable { mutableStateOf(initial.until != null) }
-    var showUntilPicker by remember { mutableStateOf(false) }
+    val untilPickerOpen = rememberSaveable { mutableStateOf(false) }
     var showEndActionDialog by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var editingTime by remember { mutableStateOf<LocalTime?>(null) }
@@ -137,11 +146,7 @@ fun RepeatScreen(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
 
-    val firstOccurrence = remember(anchor, rule) {
-        RepeatSchedule.firstOccurrence(anchor, rule)
-    }
-    val firstDate = firstOccurrence.toLocalDate()
-    val invalidEnd = untilEnabled && rule.until?.let { anchor.isAfter(it) } == true
+    val invalidEnd = rule.until?.let { anchor.isAfter(it) } == true
     val numberValid = numberText.toIntOrNull()?.let { it in 1..9999 } == true
     val baseline = initial.copy(
         weekStart = calendarFirstDay,
@@ -163,11 +168,16 @@ fun RepeatScreen(
             }
         }
     }
+    val openUntilPicker: () -> Unit = {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        untilPickerOpen.value = true
+    }
     val done: () -> Unit = {
         if (!invalidEnd && numberValid) {
             keyboard?.hide()
             focusManager.clearFocus()
-            val until = if (untilEnabled) rule.until ?: firstOccurrence else null
+            val until = rule.until
             onDone(
                 rule.copy(
                     weekStart = calendarFirstDay,
@@ -177,12 +187,11 @@ fun RepeatScreen(
                     } else {
                         rule.endAction
                     },
-                    timesOfDay = if (rule.type == RepetitionType.HOURLY ||
-                        rule.type == RepetitionType.MINUTES
-                    ) {
-                        emptySet()
-                    } else {
-                        rule.timesOfDay
+                    timesOfDay = when {
+                        rule.type == RepetitionType.HOURLY ||
+                            rule.type == RepetitionType.MINUTES -> emptySet()
+                        rule.timesOfDay == seededTimes -> initial.timesOfDay
+                        else -> rule.timesOfDay
                     },
                     skipMode = if (RepeatSchedule.supportsShift(rule.type, rule.number)) {
                         rule.skipMode
@@ -233,12 +242,6 @@ fun RepeatScreen(
 
     LaunchedEffect(showTimePicker) {
         if (showTimePicker) focusManager.clearFocus()
-    }
-    LaunchedEffect(showUntilPicker) {
-        if (showUntilPicker) {
-            focusManager.clearFocus()
-            keyboard?.hide()
-        }
     }
     LaunchedEffect(showSkipDialog) {
         if (showSkipDialog) {
@@ -450,27 +453,26 @@ fun RepeatScreen(
 
                 EndsSection(
                     rule = rule,
-                    untilEnabled = untilEnabled,
                     datePattern = datePattern,
                     onUntilEnabledChange = { checked ->
-                        untilEnabled = checked
-                        if (!checked) {
+                        if (checked) {
+                            openUntilPicker()
+                        } else {
                             rule = rule.copy(
                                 until = null,
                                 endAction = RepeatEndAction.ARCHIVE,
                             )
                         }
                     },
-                    onUntilClick = { showUntilPicker = true },
+                    onUntilClick = openUntilPicker,
                     onEndActionClick = { showEndActionDialog = true },
                 )
 
                 PreviewSection(
                     rule = rule,
-                    anchor = anchor,
+                    anchor = previewStart,
                     datePattern = datePattern,
                     invalidEnd = invalidEnd,
-                    untilEnabled = untilEnabled,
                     count = previewCount,
                     onShowMore = {
                         previewCount = (previewCount + PREVIEW_STEP).coerceAtMost(PREVIEW_LIMIT)
@@ -481,24 +483,17 @@ fun RepeatScreen(
         }
     }
 
-    if (showUntilPicker) {
-        UntilDateTimePickerDialog(
-            initialDate = rule.until?.toLocalDate() ?: firstDate,
-            initialTime = rule.until?.toLocalTime() ?: firstOccurrence.toLocalTime(),
-            firstDayOfWeek = calendarFirstDay,
-            datePattern = datePattern,
-            minDate = anchor.toLocalDate(),
-            onDateChange = { date ->
-                val time = rule.until?.toLocalTime() ?: firstOccurrence.toLocalTime()
-                rule = rule.copy(until = LocalDateTime.of(date, time))
-            },
-            onConfirm = { value ->
-                rule = rule.copy(until = value)
-                showUntilPicker = false
-            },
-            onDismiss = { showUntilPicker = false },
-        )
-    }
+    UntilPickerHost(
+        open = untilPickerOpen,
+        rule = rule,
+        anchor = anchor,
+        firstDayOfWeek = calendarFirstDay,
+        datePattern = datePattern,
+        onConfirm = { value ->
+            rule = rule.copy(until = value)
+            untilPickerOpen.value = false
+        },
+    )
 
     if (showEndActionDialog) {
         ChoiceDialog(
@@ -613,13 +608,36 @@ fun RepeatScreen(
 private enum class UntilPickerStep { DATE, TIME }
 
 @Composable
+private fun UntilPickerHost(
+    open: MutableState<Boolean>,
+    rule: Repetition,
+    anchor: LocalDateTime,
+    firstDayOfWeek: DayOfWeek,
+    datePattern: String,
+    onConfirm: (LocalDateTime) -> Unit,
+) {
+    if (!open.value) return
+    val firstOccurrence = remember(anchor, rule) {
+        RepeatSchedule.firstOccurrence(anchor, rule)
+    }
+    UntilDateTimePickerDialog(
+        initialDate = rule.until?.toLocalDate() ?: firstOccurrence.toLocalDate(),
+        initialTime = rule.until?.toLocalTime() ?: firstOccurrence.toLocalTime(),
+        firstDayOfWeek = firstDayOfWeek,
+        datePattern = datePattern,
+        minDate = anchor.toLocalDate(),
+        onConfirm = onConfirm,
+        onDismiss = { open.value = false },
+    )
+}
+
+@Composable
 private fun UntilDateTimePickerDialog(
     initialDate: LocalDate,
     initialTime: LocalTime,
     firstDayOfWeek: DayOfWeek,
     datePattern: String,
     minDate: LocalDate,
-    onDateChange: (LocalDate) -> Unit,
     onConfirm: (LocalDateTime) -> Unit,
     onDismiss: () -> Unit,
     clock: Clock = SystemZoneClock,
@@ -657,7 +675,6 @@ private fun UntilDateTimePickerDialog(
         onConfirm = {
             when (step) {
                 UntilPickerStep.DATE -> {
-                    onDateChange(date)
                     step = UntilPickerStep.TIME
                 }
                 UntilPickerStep.TIME -> onConfirm(LocalDateTime.of(date, time))
@@ -1098,27 +1115,27 @@ private fun SkipSection(
 @Composable
 private fun EndsSection(
     rule: Repetition,
-    untilEnabled: Boolean,
     datePattern: String,
     onUntilEnabledChange: (Boolean) -> Unit,
     onUntilClick: () -> Unit,
     onEndActionClick: () -> Unit,
 ) {
     val context = LocalContext.current
+    val enabled = rule.until != null
     val shownUntil = rememberLastNonNull(rule.until)
     Column(Modifier.fillMaxWidth()) {
         SectionLabel(stringResource(R.string.overview_expiry))
         SettingGroup {
             SwitchSetting(
                 title = stringResource(R.string.repeat_expiry),
-                checked = untilEnabled,
+                checked = enabled,
                 onCheckedChange = onUntilEnabledChange,
                 summary = stringResource(R.string.repeat_expiry_summary),
                 icon = R.drawable.ic_calendar_expire,
             )
         }
         AnimatedVisibility(
-            visible = untilEnabled,
+            visible = enabled,
             enter = expandVertically(tween(200, easing = FastOutSlowInEasing)) +
                 fadeIn(tween(150)),
             exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
@@ -1166,18 +1183,12 @@ private fun PreviewSection(
     anchor: LocalDateTime,
     datePattern: String,
     invalidEnd: Boolean,
-    untilEnabled: Boolean,
     count: Int,
     onShowMore: () -> Unit,
 ) {
     val context = LocalContext.current
-    val previews = remember(anchor, rule, count, untilEnabled) {
-        val previewRule = if (untilEnabled && rule.until == null) {
-            rule.copy(until = RepeatSchedule.firstOccurrence(anchor, rule))
-        } else {
-            rule
-        }
-        RepeatSchedule.previewOccurrences(anchor, previewRule, count + 1)
+    val previews = remember(anchor, rule, count) {
+        RepeatSchedule.previewOccurrences(anchor, rule, count + 1)
     }
     val visible = previews.take(count)
     val moved = remember(anchor, rule, count) {

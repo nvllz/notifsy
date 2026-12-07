@@ -337,7 +337,7 @@ internal fun CalendarPickerContent(
             }
         }
 
-        HorizontalPager(state = pager, beyondViewportPageCount = 1) { page ->
+        HorizontalPager(state = pager, beyondViewportPageCount = 0) { page ->
             val month = firstMonth.plusMonths(page.toLong())
             val leading = (month.atDay(1).dayOfWeek.value - firstDayOfWeek.value + 7) % 7
             Column {

@@ -107,6 +107,10 @@ class ReminderRepository(
                     notifier.post(fired, silent = alerted)
                     alerted = true
                 } else if (!row.dismissible) {
+                    if (!notifier.canPost(row)) {
+                        scheduler.cancelGuard(row.id)
+                        continue
+                    }
                     scheduler.scheduleGuard(row.id)
                     if (NotificationHelper.notificationId(row.id) !in shown) {
                         notifier.post(row, silent = true)

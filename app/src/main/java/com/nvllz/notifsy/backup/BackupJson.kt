@@ -186,30 +186,33 @@ private fun JSONObject.putNullable(key: String, value: LocalDateTime?) {
     put(key, value?.toString() ?: JSONObject.NULL)
 }
 
-private fun JSONObject.toReminder(): Reminder = Reminder(
-    id = getString("id"),
-    title = getString("title"),
-    body = optString("body", ""),
-    colorArgb = getInt("color_argb"),
-    icon = optString("icon", ReminderIcons.DEFAULT),
-    dateTime = dateTimeOrNull("date_time"),
-    repetition = optJSONObject("repetition")?.toRepetition(),
-    alertStyle = ScheduledAlert.valueOf(getString("alert_style")),
-    dismissible = optBoolean("dismissible", false),
-    temporary = optBoolean("temporary", false),
-    hidden = optBoolean("hidden", false),
-    archived = optBoolean("archived", false),
-    archivedAt = dateTimeOrNull("archived_at"),
-    snoozedUntil = dateTimeOrNull("snoozed_until"),
-    snoozeMinutes = if (has("snooze_minutes") && !isNull("snooze_minutes")) {
-        getInt("snooze_minutes").takeIf { it in 1..MAX_SNOOZE_MINUTES }
-    } else {
-        null
-    },
-    lastFiredAt = dateTimeOrNull("last_fired_at"),
-    createdAt = LocalDateTime.parse(getString("created_at")),
-    updatedAt = LocalDateTime.parse(getString("updated_at")),
-)
+private fun JSONObject.toReminder(): Reminder {
+    val repetition = optJSONObject("repetition")?.toRepetition()
+    return Reminder(
+        id = getString("id"),
+        title = getString("title"),
+        body = optString("body", ""),
+        colorArgb = getInt("color_argb"),
+        icon = optString("icon", ReminderIcons.DEFAULT),
+        dateTime = dateTimeOrNull("date_time"),
+        repetition = repetition,
+        alertStyle = ScheduledAlert.valueOf(getString("alert_style")),
+        dismissible = optBoolean("dismissible", false),
+        temporary = repetition == null && optBoolean("temporary", false),
+        hidden = optBoolean("hidden", false),
+        archived = optBoolean("archived", false),
+        archivedAt = dateTimeOrNull("archived_at"),
+        snoozedUntil = dateTimeOrNull("snoozed_until"),
+        snoozeMinutes = if (has("snooze_minutes") && !isNull("snooze_minutes")) {
+            getInt("snooze_minutes").takeIf { it in 1..MAX_SNOOZE_MINUTES }
+        } else {
+            null
+        },
+        lastFiredAt = dateTimeOrNull("last_fired_at"),
+        createdAt = LocalDateTime.parse(getString("created_at")),
+        updatedAt = LocalDateTime.parse(getString("updated_at")),
+    )
+}
 
 private fun JSONObject.toRepetition(): Repetition {
     val daysOfWeek = names("days_of_week").map { DayOfWeek.valueOf(it) }.toSet()

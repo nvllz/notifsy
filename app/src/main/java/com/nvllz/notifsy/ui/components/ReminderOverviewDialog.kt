@@ -353,7 +353,7 @@ fun ReminderOverviewDialog(
                         )
                         repetition.until?.let { until ->
                             OverviewPrefixed(
-                                icon = R.drawable.ic_calendar,
+                                icon = R.drawable.ic_calendar_off,
                                 prefix = stringResource(R.string.overview_expiry),
                                 value = context.getString(
                                     R.string.time_at,

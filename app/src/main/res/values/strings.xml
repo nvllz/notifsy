@@ -91,7 +91,7 @@
         <item quantity="one">%1$d reminder deleted</item>
         <item quantity="other">%1$d reminders deleted</item>
     </plurals>
-    <string name="snackbar_all_archived_deleted">All archived reminders deleted</string>
+    <string name="snackbar_all_archived_deleted">Archive cleared</string>
 
     <!-- Screen: Search -->
     <string name="search_open">Search</string>
@@ -437,8 +437,8 @@
     <string name="setting_default_lowercase">Lowercase input</string>
     <string name="setting_default_lowercase_summary">Start new titles and bodies with a lowercase letter.</string>
     <string name="setting_default_temporary">Temporary by default</string>
-    <string name="setting_backup_include">Include reminders in system backup</string>
-    <string name="setting_backup_include_summary">Uses Android\'s system backup. Turn off to keep reminders out of Google\'s backup.</string>
+    <string name="setting_backup_include">System backup</string>
+    <string name="setting_backup_include_summary">Include all reminders in the Android\'s system backup.</string>
 
     <!-- Screen: Settings - system -->
     <string name="section_app_data">App data</string>
