@@ -244,9 +244,15 @@ fun ReminderEditor(
         if (canSave && !savePending) {
             val anchor = draft.dateTime
             val rule = draft.repetition
-            if (anchor != null && rule != null &&
-                RepeatSchedule.previewOccurrences(anchor, rule, 2).size < 2
-            ) {
+            val now = LocalDateTime.now(clock)
+            val noFuture = when {
+                anchor == null || rule == null -> false
+                anchor.isAfter(now) -> {
+                    RepeatSchedule.previewOccurrences(anchor, rule, 2).size < 2
+                }
+                else -> RepeatSchedule.nextOccurrenceAfter(anchor, rule, now) == null
+            }
+            if (noFuture) {
                 freezeIme()
                 focusManager.clearFocus()
                 keyboard?.hide()
@@ -632,7 +638,6 @@ fun ReminderEditor(
                 showDate = false
             },
             onDismiss = { showDate = false },
-            minDate = LocalDate.now(clock),
             clock = clock,
         )
     }

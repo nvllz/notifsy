@@ -67,7 +67,8 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-private const val CALENDAR_PAGE_COUNT = 1200
+private const val CALENDAR_PAGE_COUNT = 2400
+private const val CALENDAR_PAST_YEARS = 100L
 
 @Composable
 fun CalendarPickerDialog(
@@ -255,13 +256,17 @@ internal fun CalendarPickerContent(
 ) {
     val openedAt = remember { LocalDateTime.now(clock) }
     val today = remember { openedAt.toLocalDate() }
-    val earliest = remember(today, minDate) {
-        minDate?.takeIf { it.isAfter(today) } ?: today
-    }
-    val firstMonth = remember(initialDate, minDate) {
+    val firstMonth = remember(initialDate, minDate, today) {
         val initial = YearMonth.from(initialDate)
         val minimum = minDate?.let { YearMonth.from(it) }
-        if (minimum != null && minimum.isBefore(initial)) minimum else initial
+        when {
+            minimum == null -> YearMonth.from(today).minusYears(CALENDAR_PAST_YEARS)
+            minimum.isBefore(initial) -> minimum
+            else -> initial
+        }
+    }
+    val earliest = remember(minDate, firstMonth) {
+        minDate ?: firstMonth.atDay(1)
     }
     val pager = rememberPagerState(initialPage = pageIndex(firstMonth, initialDate)) {
         CALENDAR_PAGE_COUNT

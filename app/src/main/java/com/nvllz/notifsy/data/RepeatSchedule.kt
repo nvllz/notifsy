@@ -89,6 +89,42 @@ object RepeatSchedule {
             nextSkipping(from, repetition) ?: from
         }
 
+    fun nextOccurrenceAfter(
+        from: LocalDateTime,
+        repetition: Repetition,
+        now: LocalDateTime,
+    ): LocalDateTime? {
+        val until = repetition.until
+        if (until != null && from.isAfter(until)) return null
+        if (from.isAfter(now)) return from
+        var current = fastForwardTo(from, repetition, now)
+        var next = nextOccurrence(current, repetition)
+        repeat(MAX_FORWARD_STEPS) {
+            if (!next.isAfter(current)) return null
+            if (until != null && next.isAfter(until)) return null
+            if (next.isAfter(now)) return next
+            current = next
+            next = nextOccurrence(current, repetition)
+        }
+        return null
+    }
+
+    private fun fastForwardTo(
+        from: LocalDateTime,
+        repetition: Repetition,
+        now: LocalDateTime,
+    ): LocalDateTime {
+        val stepMinutes = when (repetition.type) {
+            RepetitionType.MINUTES -> repetition.number.toLong()
+            RepetitionType.HOURLY -> repetition.number.toLong() * 60
+            RepetitionType.DAILY -> repetition.number.toLong() * 24 * 60
+            else -> return from
+        }
+        val elapsed = ChronoUnit.MINUTES.between(from, now)
+        if (elapsed <= 0) return from
+        return from.plusMinutes((elapsed / stepMinutes) * stepMinutes)
+    }
+
     private fun baseNext(from: LocalDateTime, repetition: Repetition): LocalDateTime {
         if (repetition.type == RepetitionType.MINUTES) {
             return from.plusMinutes(repetition.number.toLong())
@@ -396,4 +432,5 @@ object RepeatSchedule {
     private const val MAX_YEAR_SCAN_DAYS = 366L * 8
     private const val MAX_SKIP_STEPS = 5000
     private const val MAX_SHIFT_STEPS = 4000
+    private const val MAX_FORWARD_STEPS = 200_000
 }

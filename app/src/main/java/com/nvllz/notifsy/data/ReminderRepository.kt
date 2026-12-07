@@ -151,7 +151,7 @@ class ReminderRepository(
             require(draft.title.isNotBlank()) { "A reminder needs a title" }
             val now = now()
             val reminder = draft.toNewReminder(UUID.randomUUID().toString(), now)
-            val (prepared, silent) = prepareDelivery(reminder, now)
+            val (prepared, silent) = prepareDelivery(normalizePastAnchor(reminder, null, now), now)
             database.insert(prepared)
             publishUpsert(prepared)
             deliver(prepared, silent, now)
@@ -165,7 +165,10 @@ class ReminderRepository(
             require(draft.title.isNotBlank()) { "A reminder needs a title" }
             val now = now()
             val updated = draft.applyTo(existing, now)
-            val (prepared, silent) = prepareDelivery(updated, now)
+            val (prepared, silent) = prepareDelivery(
+                normalizePastAnchor(updated, existing, now),
+                now,
+            )
             database.update(prepared)
             publishUpsert(prepared)
             deliver(prepared, silent, now)
@@ -546,6 +549,21 @@ class ReminderRepository(
         database.update(archived)
         cancelDelivery(reminder.id)
         return archived
+    }
+
+    private fun normalizePastAnchor(
+        reminder: Reminder,
+        previous: Reminder?,
+        now: LocalDateTime,
+    ): Reminder {
+        val repetition = reminder.repetition ?: return reminder
+        val anchor = reminder.dateTime ?: return reminder
+        if (anchor.isAfter(now)) return reminder
+        if (previous != null && previous.dateTime == anchor && previous.lastFiredAt != null) {
+            return reminder
+        }
+        val next = RepeatSchedule.nextOccurrenceAfter(anchor, repetition, now) ?: return reminder
+        return reminder.copy(dateTime = next)
     }
 
     private fun prepareDelivery(reminder: Reminder, now: LocalDateTime): Pair<Reminder, Boolean> {

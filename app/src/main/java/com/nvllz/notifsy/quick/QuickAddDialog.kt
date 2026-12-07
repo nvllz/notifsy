@@ -448,7 +448,6 @@ fun QuickAddDialog(
                 showDate = false
             },
             onDismiss = { showDate = false },
-            minDate = LocalDate.now(clock),
             clock = clock,
         )
     }
