@@ -1,0 +1,3 @@
+Initial release of Notifsy. If you find any bugs or have improvement ideas, please reach me on github! You can also leave a star there to stay updated. Thanks! <3
+
+Noterly was the biggest inspiration for this app.
