@@ -27,6 +27,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -284,16 +285,21 @@ private fun OnboardingTopRow(step: Int, count: Int, onBack: () -> Unit) {
 
 @Composable
 private fun OnboardingPage(
+    bodyArrangement: Arrangement.Vertical = Arrangement.Top,
     body: @Composable ColumnScope.() -> Unit,
     actions: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            content = body,
-        )
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = bodyArrangement,
+                content = body,
+            )
+        }
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
@@ -384,9 +390,12 @@ private fun StatusMark(on: Boolean) {
 @Composable
 private fun WelcomePage(onNext: () -> Unit) {
     OnboardingPage(
+        bodyArrangement = Arrangement.SpaceBetween,
         body = {
-            Spacer(Modifier.height(20.dp))
-            Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+            Column(
+                Modifier.padding(top = 20.dp)
+                    .semantics(mergeDescendants = true) { heading() },
+            ) {
                 Text(
                     stringResource(R.string.app_name),
                     style = TextStyle(
@@ -405,10 +414,11 @@ private fun WelcomePage(onNext: () -> Unit) {
                         lineHeight = 32.sp,
                         color = NotifsyTheme.colors.accent,
                     ),
-                    modifier = Modifier.padding(top = 2.dp),
+                    modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
                 )
             }
             FeatureList()
+            Spacer(Modifier)
         },
         actions = {
             PrimaryButton(

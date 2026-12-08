@@ -454,10 +454,10 @@
 
     <!-- Screen: Backup & restore -->
     <string name="setting_backup_title">Backup</string>
-    <string name="setting_backup_summary">Export, restore, and automatic backups</string>
+    <string name="setting_backup_summary">Export, restore, and automatic backups.</string>
     <string name="preference_import_title">Import</string>
     <string name="preference_export_title">Export</string>
-    <string name="import_data_summary">Restore reminders and settings from a file</string>
+    <string name="import_data_summary">Restore reminders and settings from a file.</string>
     <string name="backup_frequency">Automatic backup frequency</string>
     <string name="backup_frequency_summary">%1$s · %2$s</string>
     <string name="backup_last_minutes">%1$dm ago</string>
@@ -492,7 +492,7 @@
 
     <!-- Screen: Backup & restore - encryption -->
     <string name="backup_encryption_title">Encrypt backups</string>
-    <string name="backup_encryption_summary">Protect exported data with a password</string>
+    <string name="backup_encryption_summary">Protect exported data with a password.</string>
     <string name="backup_encrypted_file_title">Encrypted backup</string>
     <string name="backup_password_hint">Backup password</string>
     <string name="backup_password_confirm_hint">Confirm password</string>
