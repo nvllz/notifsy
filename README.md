@@ -4,9 +4,9 @@
 
 <div align="center">
 
-[![GitHub latest ver](https://img.shields.io/github/v/release/nvllz/notifsy.svg?label=latest&labelColor=AF234D&color=EE2447&style=for-the-badge)](https://github.com/nvllz/notifsy/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/nvllz/notifsy/total?label=downloads&logo=GitHub&link=https%3A%2F%2Fgithub.com%2Fnvllz%2Fnotifsy%2Freleases&labelColor=AF234D&color=EE2447&style=for-the-badge)](https://github.com/nvllz/notifsy/releases)
-[![License](https://img.shields.io/github/license/nvllz/notifsy.svg?labelColor=AF234D&color=EE2447&style=for-the-badge)](LICENSE)
+[![GitHub latest ver](https://img.shields.io/github/v/release/nvllz/notifsy.svg?label=latest&labelColor=FFCC00&color=FF4721&style=for-the-badge)](https://github.com/nvllz/notifsy/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/nvllz/notifsy/total?label=downloads&logo=GitHub&link=https%3A%2F%2Fgithub.com%2Fnvllz%2Fnotifsy%2Freleases&labelColor=FFCC00&color=FF4721&style=for-the-badge)](https://github.com/nvllz/notifsy/releases)
+[![License](https://img.shields.io/github/license/nvllz/notifsy.svg?labelColor=FFCC00&color=FF4721&style=for-the-badge)](LICENSE)
 
 </div>
 
