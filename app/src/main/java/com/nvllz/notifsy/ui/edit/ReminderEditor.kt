@@ -96,7 +96,7 @@ import com.nvllz.notifsy.ui.components.ScreenHeader
 import com.nvllz.notifsy.ui.components.SettingDivider
 import com.nvllz.notifsy.ui.components.SettingGroup
 import com.nvllz.notifsy.ui.components.SettingRow
-import com.nvllz.notifsy.ui.components.SnoozeSliderDialog
+import com.nvllz.notifsy.ui.components.SnoozeDialog
 import com.nvllz.notifsy.ui.components.SwitchSetting
 import com.nvllz.notifsy.ui.components.TimePickerDialog
 import com.nvllz.notifsy.ui.components.rememberIs24HourFormat
@@ -129,7 +129,6 @@ fun ReminderEditor(
 ) {
     val context = LocalContext.current
     val datePattern = remember { AppPreferences.dateFormat }
-    val defaultSnooze = remember { AppPreferences.snoozeMinutes }
     val firstDayOfWeek = remember { AppPreferences.firstDayOfWeek.toDayOfWeek() }
     val is24Hour = rememberIs24HourFormat()
     val inputCapitalization = if (lowercaseInput) {
@@ -568,10 +567,9 @@ fun ReminderEditor(
                         SettingDivider()
                         SettingRow(
                             title = stringResource(R.string.setting_snooze_duration),
-                            summary = DateTimeText.snoozeDuration(
-                                context,
-                                draft.snoozeMinutes ?: defaultSnooze,
-                            ),
+                            summary = draft.snoozeMinutes?.let {
+                                DateTimeText.snoozeDuration(context, it)
+                            } ?: stringResource(R.string.snooze_ask_each_time),
                             icon = R.drawable.ic_hourglass,
                             onClick = { showSnooze = true },
                         )
@@ -659,8 +657,7 @@ fun ReminderEditor(
     }
 
     if (showSnooze) {
-        SnoozeSliderDialog(
-            defaultMinutes = defaultSnooze,
+        SnoozeDialog(
             initialMinutes = draft.snoozeMinutes,
             onConfirm = { value ->
                 draft = draft.copy(snoozeMinutes = value)

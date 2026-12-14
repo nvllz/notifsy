@@ -50,6 +50,7 @@ import com.nvllz.notifsy.data.ReminderRepository
 import com.nvllz.notifsy.ui.about.AboutScreen
 import com.nvllz.notifsy.ui.archived.ArchivedScreen
 import com.nvllz.notifsy.ui.components.LocalToast
+import com.nvllz.notifsy.ui.components.SnoozeTimeDialog
 import com.nvllz.notifsy.ui.components.ToastHost
 import com.nvllz.notifsy.ui.components.ToastKind
 import com.nvllz.notifsy.ui.components.ToastState
@@ -63,6 +64,9 @@ import com.nvllz.notifsy.util.AppPreferences
 import com.nvllz.notifsy.util.DateTimeText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 data class CreateRequest(
     val initialTitle: String? = null,
@@ -132,6 +136,7 @@ fun NotifsyApp(
     val appScope = (context.applicationContext as App).appScope
     val toast = rememberToastState()
     var settingsStartAtBackup by rememberSaveable { mutableStateOf(false) }
+    var snoozeAskId by rememberSaveable { mutableStateOf<String?>(null) }
     val backupWarningVisible by BackupManager.backupWarningVisible.collectAsStateWithLifecycle()
     var notificationsEnabled by remember {
         mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
@@ -373,19 +378,21 @@ fun NotifsyApp(
                             appScope.launch { repository.done(reminder.id) }
                         },
                         onSnooze = { reminder ->
-                            appScope.launch {
-                                val snoozed = repository.snooze(
-                                    reminder.id,
-                                    AppPreferences.snoozeMinutes,
-                                ) ?: return@launch
-                                val until = snoozed.snoozedUntil ?: return@launch
-                                toast.show(
-                                    context.getString(
-                                        R.string.snoozed_until,
-                                        DateTimeText.time(context, until.toLocalTime()),
-                                    ),
-                                    ToastKind.INFO,
-                                )
+                            val minutes = reminder.snoozeMinutes
+                            if (minutes == null) {
+                                snoozeAskId = reminder.id
+                            } else {
+                                appScope.launch {
+                                    val until = repository.snooze(reminder.id)
+                                        ?.snoozedUntil ?: return@launch
+                                    toast.show(
+                                        context.getString(
+                                            R.string.snoozed_until,
+                                            DateTimeText.time(context, until.toLocalTime()),
+                                        ),
+                                        ToastKind.INFO,
+                                    )
+                                }
                             }
                         },
                         onArchiveSelected = { reminders ->
@@ -558,6 +565,28 @@ fun NotifsyApp(
                     },
                 ),
         )
+
+        snoozeAskId?.let { id ->
+            SnoozeTimeDialog(
+                initial = LocalTime.now(),
+                onConfirm = { time ->
+                    snoozeAskId = null
+                    appScope.launch {
+                        val until = LocalDateTime.of(LocalDate.now(), time)
+                        val snoozed = repository.snoozeUntil(id, until)
+                            ?.snoozedUntil ?: return@launch
+                        toast.show(
+                            context.getString(
+                                R.string.snoozed_until,
+                                DateTimeText.time(context, snoozed.toLocalTime()),
+                            ),
+                            ToastKind.INFO,
+                        )
+                    }
+                },
+                onDismiss = { snoozeAskId = null },
+            )
+        }
     }
 }
 

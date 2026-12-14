@@ -58,6 +58,16 @@
             android:theme="@style/Theme.Notifsy.Dialog"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".snooze.SnoozeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/notification_action_snooze"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Notifsy.Dialog"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name=".tile.NewReminderTileService"
             android:exported="true"

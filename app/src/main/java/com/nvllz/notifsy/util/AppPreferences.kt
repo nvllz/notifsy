@@ -36,6 +36,7 @@ object AppPreferences {
         val color: Int,
         val icon: String,
         val lowercase: Boolean,
+        val snoozeMinutes: Int?,
     )
 
     data class ImportedSettings(
@@ -52,6 +53,7 @@ object AppPreferences {
         val defaultLowercase: Boolean? = null,
         val backupIncludeReminders: Boolean? = null,
         val screenPrivacy: Boolean? = null,
+        val snoozeAskEachTime: Boolean? = null,
     )
 
     object PreferenceKeys {
@@ -83,7 +85,7 @@ object AppPreferences {
         val collapsedSections: Set<String>,
         val hiddenSectionsShown: Set<String>,
         val firstDayOfWeek: String,
-        val snoozeMinutes: Int,
+        val snoozeMinutes: Int?,
         val defaultAlertStyle: ScheduledAlert,
         val defaultDismissible: Boolean,
         val defaultTemporary: Boolean,
@@ -129,7 +131,8 @@ object AppPreferences {
             else -> "monday"
         }
 
-    private fun Preferences.snoozeMinutesValue(): Int = this[PreferenceKeys.SNOOZE_MINUTES] ?: 60
+    private fun Preferences.snoozeMinutesValue(): Int? =
+        this[PreferenceKeys.SNOOZE_MINUTES]?.takeIf { it >= 1 }
 
     private fun Preferences.defaultAlertStyleValue(): ScheduledAlert =
         this[PreferenceKeys.DEFAULT_ALERT_STYLE]
@@ -252,14 +255,18 @@ object AppPreferences {
             else -> "monday"
         }
 
-    fun snoozeMinutesFlow(): Flow<Int> = dataStore.data.map { it.snoozeMinutesValue() }
+    fun snoozeMinutesFlow(): Flow<Int?> = dataStore.data.map { it.snoozeMinutesValue() }
 
-    val snoozeMinutes: Int
+    val snoozeMinutes: Int?
         get() = snapshot?.snoozeMinutes ?: runBlocking { snoozeMinutesFlow().first() }
 
-    suspend fun setSnoozeMinutes(value: Int) {
-        snapshot = dataStore.edit {
-            it[PreferenceKeys.SNOOZE_MINUTES] = value.coerceAtLeast(1)
+    suspend fun setSnoozeMinutes(value: Int?) {
+        snapshot = dataStore.edit { prefs ->
+            if (value == null || value < 1) {
+                prefs.remove(PreferenceKeys.SNOOZE_MINUTES)
+            } else {
+                prefs[PreferenceKeys.SNOOZE_MINUTES] = value
+            }
         }.toSnapshot()
     }
 
@@ -373,6 +380,7 @@ object AppPreferences {
             color = current.defaultColor,
             icon = current.defaultIcon,
             lowercase = current.defaultLowercase,
+            snoozeMinutes = current.snoozeMinutes,
         )
     }
 
@@ -382,8 +390,12 @@ object AppPreferences {
             settings.theme?.let { prefs[PreferenceKeys.THEME] = it }
             settings.dateFormat?.let { prefs[PreferenceKeys.DATE_FORMAT] = it }
             settings.firstDayOfWeek?.let { prefs[PreferenceKeys.FIRST_DAY_OF_WEEK] = it }
-            settings.snoozeMinutes?.let {
-                prefs[PreferenceKeys.SNOOZE_MINUTES] = it.coerceAtLeast(1)
+            if (settings.snoozeAskEachTime == true) {
+                prefs.remove(PreferenceKeys.SNOOZE_MINUTES)
+            } else {
+                settings.snoozeMinutes?.let {
+                    prefs[PreferenceKeys.SNOOZE_MINUTES] = it.coerceAtLeast(1)
+                }
             }
             settings.defaultAlertStyle?.let {
                 prefs[PreferenceKeys.DEFAULT_ALERT_STYLE] = it.name

@@ -40,7 +40,7 @@ object BackupJson {
             .put("theme", AppPreferences.theme)
             .put("date_format", AppPreferences.dateFormat)
             .put("first_day_of_week", AppPreferences.firstDayOfWeek)
-            .put("snooze_minutes", AppPreferences.snoozeMinutes)
+            .put("snooze_minutes", AppPreferences.snoozeMinutes ?: 0)
             .put("default_alert_style", defaults.alertStyle.name)
             .put("default_dismissible", defaults.dismissible)
             .put("default_temporary", defaults.temporary)
@@ -86,6 +86,11 @@ object BackupJson {
                 firstDayOfWeek = settings.optString("first_day_of_week").takeIf { it in firstDays },
                 snoozeMinutes = if (settings.has("snooze_minutes")) {
                     settings.optInt("snooze_minutes", 0).takeIf { it in 1..MAX_SNOOZE_MINUTES }
+                } else {
+                    null
+                },
+                snoozeAskEachTime = if (settings.has("snooze_minutes")) {
+                    settings.optInt("snooze_minutes", 0) == 0
                 } else {
                     null
                 },

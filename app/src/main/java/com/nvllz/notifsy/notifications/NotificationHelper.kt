@@ -84,7 +84,11 @@ class NotificationHelper(context: Context) {
             .addAction(
                 R.drawable.ic_hourglass,
                 context.getString(R.string.notification_action_snooze),
-                ReminderIntents.snooze(context, reminder.id),
+                if (reminder.snoozeMinutes == null) {
+                    ReminderIntents.snoozeAsk(context, reminder.id)
+                } else {
+                    ReminderIntents.snooze(context, reminder.id)
+                },
             )
         if (reminder.dateTime != null && dueAt != null) {
             builder.setWhen(dueAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())

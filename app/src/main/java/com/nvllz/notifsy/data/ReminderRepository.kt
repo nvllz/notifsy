@@ -471,7 +471,7 @@ class ReminderRepository(
         }
     }
 
-    suspend fun snooze(id: String, defaultMinutes: Int): Reminder? = withContext(Dispatchers.IO) {
+    suspend fun snooze(id: String): Reminder? = withContext(Dispatchers.IO) {
         mutex.withLock {
             val existing = database.readById(id)
             if (existing == null) {
@@ -482,9 +482,10 @@ class ReminderRepository(
                 cancelDelivery(id)
                 return@withLock null
             }
+            val minutes = existing.snoozeMinutes ?: return@withLock existing
             val now = now()
-            val minutes = existing.snoozeMinutes ?: defaultMinutes
-            val until = now.plusMinutes(minutes.coerceAtLeast(1).toLong())
+            val until = now.withSecond(0).withNano(0)
+                .plusMinutes(minutes.coerceAtLeast(1).toLong())
             val updated = existing.copy(
                 snoozedUntil = until,
                 lastFiredAt = null,
@@ -499,6 +500,46 @@ class ReminderRepository(
             updated
         }
     }
+
+    suspend fun snoozeUntil(id: String, until: LocalDateTime): Reminder? =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val existing = database.readById(id)
+                if (existing == null) {
+                    cancelDelivery(id)
+                    return@withLock null
+                }
+                if (existing.archived) {
+                    cancelDelivery(id)
+                    return@withLock null
+                }
+                val now = now()
+                if (!until.isAfter(now)) {
+                    val cleared = existing.copy(
+                        snoozedUntil = null,
+                        lastFiredAt = null,
+                        updatedAt = now,
+                    )
+                    val (prepared, silent) = prepareDelivery(cleared, now)
+                    database.update(prepared)
+                    publishUpsert(prepared)
+                    deliver(prepared, silent, now)
+                    return@withLock prepared
+                }
+                val updated = existing.copy(
+                    snoozedUntil = until,
+                    lastFiredAt = null,
+                    updatedAt = now,
+                )
+                database.update(updated)
+                publishUpsert(updated)
+                notifier.cancel(id)
+                scheduler.cancelFire(id)
+                scheduler.cancelGuard(id)
+                scheduler.scheduleFire(id, until)
+                updated
+            }
+        }
 
     suspend fun dismissed(id: String): Boolean = withContext(Dispatchers.IO) {
         mutex.withLock {

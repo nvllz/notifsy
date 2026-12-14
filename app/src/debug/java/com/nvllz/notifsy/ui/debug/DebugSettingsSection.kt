@@ -154,7 +154,7 @@ private suspend fun generateMockReminders(repository: ReminderRepository) {
     val snoozed = repository.create(
         mockDraft("Notification 9", "Mock snoozed reminder", 8, now.plusMinutes(5)),
     )
-    repository.snooze(snoozed.id, 30)
+    repository.snoozeUntil(snoozed.id, now.plusMinutes(30))
 
     val archived = repository.create(
         mockDraft("Notification 10", "Mock archived reminder", 9, now.plusDays(7)),

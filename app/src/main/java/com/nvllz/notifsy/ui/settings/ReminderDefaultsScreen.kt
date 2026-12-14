@@ -42,7 +42,7 @@ import com.nvllz.notifsy.ui.components.ScreenHeader
 import com.nvllz.notifsy.ui.components.SettingDivider
 import com.nvllz.notifsy.ui.components.SettingGroup
 import com.nvllz.notifsy.ui.components.SettingRow
-import com.nvllz.notifsy.ui.components.SnoozeSliderDialog
+import com.nvllz.notifsy.ui.components.SnoozeDialog
 import com.nvllz.notifsy.ui.components.SwitchSetting
 import com.nvllz.notifsy.util.AppPreferences
 import com.nvllz.notifsy.util.DateTimeText
@@ -163,7 +163,9 @@ fun ReminderDefaultsScreen(onBack: () -> Unit) {
                     SettingDivider()
                     SettingRow(
                         title = stringResource(R.string.setting_snooze_duration),
-                        summary = DateTimeText.snoozeDuration(context, storedSnooze),
+                        summary = storedSnooze?.let {
+                            DateTimeText.snoozeDuration(context, it)
+                        } ?: stringResource(R.string.snooze_ask_each_time),
                         icon = R.drawable.ic_hourglass,
                         onClick = { showSnooze = true },
                     )
@@ -174,15 +176,11 @@ fun ReminderDefaultsScreen(onBack: () -> Unit) {
     }
 
     if (showSnooze) {
-        SnoozeSliderDialog(
-            defaultMinutes = storedSnooze,
+        SnoozeDialog(
             initialMinutes = storedSnooze,
-            allowDefault = false,
             onConfirm = { value ->
                 showSnooze = false
-                value?.let { minutes ->
-                    scope.launch { AppPreferences.setSnoozeMinutes(minutes) }
-                }
+                scope.launch { AppPreferences.setSnoozeMinutes(value) }
             },
             onDismiss = { showSnooze = false },
         )

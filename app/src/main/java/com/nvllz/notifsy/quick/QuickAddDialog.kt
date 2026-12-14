@@ -120,6 +120,7 @@ fun QuickAddDialog(
             alertStyle = defaults.alertStyle,
             dismissible = defaults.dismissible,
             temporary = defaults.temporary,
+            snoozeMinutes = defaults.snoozeMinutes,
         )
     }
     var draft by rememberSaveable(stateSaver = ReminderDraftSaver) { mutableStateOf(seed) }

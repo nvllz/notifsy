@@ -426,9 +426,10 @@
     <!-- Screen: Settings - reminder defaults -->
     <string name="setting_reminder_defaults">Reminder defaults</string>
     <string name="setting_snooze_duration">Snooze duration</string>
-    <string name="snooze_default">Default (%1$s)</string>
-    <string name="snooze_slider_default">Default</string>
-    <string name="snooze_slider_max">24 hours</string>
+    <string name="snooze_ask_each_time">Ask each time</string>
+    <string name="snooze_custom_label">Custom duration</string>
+    <string name="snooze_custom_placeholder">45m, 1h30m</string>
+    <string name="snooze_custom_invalid">Enter a duration from 1 minute to 24 hours.</string>
     <string name="setting_default_alert_style">Default alert style</string>
     <string name="setting_default_dismissible">Non-dismissible by default</string>
     <string name="setting_default_dismissible_summary">Prevent swiping the notification away until it is marked as done.</string>

@@ -86,6 +86,7 @@ internal fun TimeOfDayPickerContent(
     initial: LocalTime,
     onTimeChange: (LocalTime) -> Unit,
     hourFocus: FocusRequester,
+    onDone: ((LocalTime) -> Unit)? = null,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val is24Hour = rememberIs24HourFormat()
@@ -212,7 +213,11 @@ internal fun TimeOfDayPickerContent(
                 keyboardType = KeyboardType.Number,
                 imeAction = ImeAction.Done,
             ),
-            keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    if (onDone != null) onDone(LocalTime.of(hour24, minute)) else keyboard?.hide()
+                },
+            ),
         )
         if (!is24Hour) {
             Spacer(Modifier.width(8.dp))

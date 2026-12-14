@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.nvllz.notifsy.MainActivity
+import com.nvllz.notifsy.snooze.SnoozeActivity
 
 object ReminderIntents {
     const val ACTION_FIRE = "com.nvllz.notifsy.ACTION_FIRE"
@@ -39,6 +40,17 @@ object ReminderIntents {
     fun done(context: Context, id: String): PendingIntent = action(context, id, ACTION_DONE)
 
     fun snooze(context: Context, id: String): PendingIntent = action(context, id, ACTION_SNOOZE)
+
+    fun snoozeAsk(context: Context, id: String): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            id.hashCode(),
+            Intent(context, SnoozeActivity::class.java)
+                .setAction(ACTION_SNOOZE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(EXTRA_ID, id),
+            flags(),
+        )
 
     fun dismissed(context: Context, id: String): PendingIntent = action(context, id, ACTION_DISMISSED)
 

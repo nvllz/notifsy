@@ -6,9 +6,7 @@ import android.content.Intent
 import android.widget.Toast
 import com.nvllz.notifsy.App
 import com.nvllz.notifsy.R
-import com.nvllz.notifsy.util.AppPreferences
 import com.nvllz.notifsy.util.DateTimeText
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class ActionReceiver : BroadcastReceiver() {
@@ -21,9 +19,7 @@ class ActionReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     ReminderIntents.ACTION_DONE -> app.repository.done(id)
                     ReminderIntents.ACTION_SNOOZE -> {
-                        val defaultMinutes = AppPreferences.snoozeMinutesFlow().first()
-                        val reminder = app.repository.snooze(id, defaultMinutes)
-                        val until = reminder?.snoozedUntil
+                        val until = app.repository.snooze(id)?.snoozedUntil
                         if (until != null) {
                             Toast.makeText(
                                 context,

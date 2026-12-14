@@ -55,6 +55,7 @@ fun CreateScreen(
         alertStyle = defaults.alertStyle,
         dismissible = defaults.dismissible,
         temporary = defaults.temporary,
+        snoozeMinutes = defaults.snoozeMinutes,
     )
 
     Box(Modifier.fillMaxSize()) {
