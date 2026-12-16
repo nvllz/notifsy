@@ -101,10 +101,14 @@ fun SettingsScreen(
                 repository = repository,
                 onBack = onBack,
                 onOpenBackup = { page = SettingsPage.Backup },
+                onOpenReminderDefaults = { page = SettingsPage.ReminderDefaults },
                 scrollState = scrollState,
             )
             SettingsPage.Backup -> BackupSettingsScreen(
                 repository = repository,
+                onBack = { page = SettingsPage.Root },
+            )
+            SettingsPage.ReminderDefaults -> ReminderDefaultsScreen(
                 onBack = { page = SettingsPage.Root },
             )
         }
@@ -114,6 +118,7 @@ fun SettingsScreen(
 private enum class SettingsPage {
     Root,
     Backup,
+    ReminderDefaults,
 }
 
 @Composable
@@ -121,6 +126,7 @@ private fun SettingsContent(
     repository: ReminderRepository,
     onBack: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenReminderDefaults: () -> Unit,
     scrollState: ScrollState,
 ) {
     val context = LocalContext.current
@@ -207,6 +213,12 @@ private fun SettingsContent(
                         summary = firstDaySummary,
                         icon = R.drawable.ic_calendar_event,
                         onClick = { showFirstDay = true },
+                    )
+                    SettingDivider()
+                    SettingRow(
+                        title = stringResource(R.string.setting_reminder_defaults),
+                        icon = R.drawable.ic_settings,
+                        onClick = onOpenReminderDefaults,
                     )
                 }
 
