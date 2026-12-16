@@ -71,7 +71,7 @@
         <service
             android:name=".tile.NewReminderTileService"
             android:exported="true"
-            android:icon="@drawable/ic_stat_name"
+            android:icon="@drawable/ic_notification"
             android:label="@string/create_title"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
