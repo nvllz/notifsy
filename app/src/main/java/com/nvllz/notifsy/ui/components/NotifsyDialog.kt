@@ -73,6 +73,7 @@ fun NotifsyDialog(
     keyboardOnOpen: Boolean = false,
     initialFocus: FocusRequester? = null,
     imeLatchKey: Any? = Unit,
+    animateIn: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Dialog(
@@ -122,8 +123,8 @@ fun NotifsyDialog(
             imeAnim.animateTo(imeBottomTarget.value, tween(IME_ANIM_MS))
         }
         val imeBottom = imeAnim.value.dp
-        var cardShown by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { cardShown = true }
+        var cardShown by remember { mutableStateOf(!animateIn) }
+        LaunchedEffect(animateIn) { if (animateIn) cardShown = true }
         val cardScale by animateFloatAsState(
             targetValue = if (cardShown) 1f else 0.94f,
             animationSpec = tween(220, easing = FastOutSlowInEasing),

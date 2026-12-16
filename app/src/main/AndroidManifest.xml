@@ -65,7 +65,7 @@
             android:label="@string/notification_action_snooze"
             android:launchMode="singleTop"
             android:taskAffinity=""
-            android:theme="@style/Theme.Notifsy.Dialog"
+            android:theme="@style/Theme.Notifsy.Dialog.Instant"
             android:windowSoftInputMode="adjustResize" />
 
         <service

@@ -64,8 +64,6 @@ import com.nvllz.notifsy.util.AppPreferences
 import com.nvllz.notifsy.util.DateTimeText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
 
 data class CreateRequest(
@@ -569,12 +567,12 @@ fun NotifsyApp(
         snoozeAskId?.let { id ->
             SnoozeTimeDialog(
                 initial = LocalTime.now(),
-                onConfirm = { time ->
+                onConfirm = { until ->
                     snoozeAskId = null
                     appScope.launch {
-                        val until = LocalDateTime.of(LocalDate.now(), time)
                         val snoozed = repository.snoozeUntil(id, until)
                             ?.snoozedUntil ?: return@launch
+                        delay(300)
                         toast.show(
                             context.getString(
                                 R.string.snoozed_until,
