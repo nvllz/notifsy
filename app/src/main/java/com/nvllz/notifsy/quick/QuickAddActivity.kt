@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -27,10 +28,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nvllz.notifsy.App
 import com.nvllz.notifsy.MainActivity
+import com.nvllz.notifsy.R
 import com.nvllz.notifsy.ui.edit.ReminderDraft
 import com.nvllz.notifsy.ui.theme.NotifsyTheme
 import com.nvllz.notifsy.util.AppPreferences
+import com.nvllz.notifsy.util.DateTimeText
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class QuickAddActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +43,8 @@ class QuickAddActivity : ComponentActivity() {
         if (AppPreferences.screenPrivacy) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
         enableEdgeToEdge()
         WindowInsetsControllerCompat(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
@@ -65,7 +72,29 @@ class QuickAddActivity : ComponentActivity() {
 
     private fun save(draft: ReminderDraft) {
         val app = application as App
-        app.appScope.launch { app.repository.create(draft) }
+        val appContext = applicationContext
+        val scheduled = draft.dateTime
+        app.appScope.launch {
+            app.repository.create(draft)
+            if (scheduled == null) return@launch
+            val datePart = DateTimeText.dateSummary(
+                appContext,
+                scheduled.toLocalDate(),
+                LocalDate.now(),
+                AppPreferences.dateFormat,
+            )
+            val timePart = DateTimeText.time(
+                appContext,
+                scheduled.toLocalTime(),
+                showSeconds = false,
+            )
+            delay(300)
+            Toast.makeText(
+                appContext,
+                appContext.getString(R.string.reminder_set_toast, datePart, timePart),
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
         finish()
     }
 

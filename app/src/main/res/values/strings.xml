@@ -108,6 +108,7 @@
     <!-- Screen: Create / edit reminder -->
     <string name="create_title">New reminder</string>
     <string name="quick_add_title">Quick reminder</string>
+    <string name="reminder_set_toast">Reminder set: %1$s %2$s</string>
     <string name="quick_add_body_show">Show body</string>
     <string name="quick_add_body_hide">Hide body</string>
     <string name="edit_title">Edit reminder</string>
