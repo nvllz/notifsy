@@ -98,16 +98,14 @@ fun ReminderOverviewDialog(
     val color = Color(reminder.colorArgb)
     val dateTime = reminder.dateTime
     val snoozedUntil = reminder.snoozedUntil
-    val alertLabel = when (reminder.alertStyle) {
+    val shownAlert = reminder.urgency?.soundMode
+        ?: if (dateTime == null) ScheduledAlert.SILENT else reminder.alertStyle
+    val alertLabel = when (shownAlert) {
         ScheduledAlert.RING_VIBRATE -> R.string.alert_ring_vibrate
         ScheduledAlert.VIBRATE_ONLY -> R.string.alert_vibrate_only
         ScheduledAlert.SILENT -> R.string.alert_silent
     }
-    val alertIcon = if (dateTime == null) {
-        ScheduledAlert.VIBRATE_ONLY.iconRes
-    } else {
-        reminder.alertStyle.iconRes
-    }
+    val alertIcon = shownAlert.iconRes
     var expanded by remember { mutableStateOf(false) }
     var expandable by remember { mutableStateOf(false) }
     var titleOverflow by remember { mutableStateOf(false) }
@@ -363,13 +361,15 @@ fun ReminderOverviewDialog(
                             )
                         }
                     }
+                    reminder.urgency?.let {
+                        OverviewValue(
+                            icon = R.drawable.ic_badge_exclamation,
+                            value = stringResource(R.string.urgent_title),
+                        )
+                    }
                     OverviewValue(
                         icon = alertIcon,
-                        value = if (dateTime == null) {
-                            stringResource(R.string.alert_vibrate_only)
-                        } else {
-                            stringResource(alertLabel)
-                        },
+                        value = stringResource(alertLabel),
                     )
                     OverviewValue(
                         icon = R.drawable.ic_dismiss,

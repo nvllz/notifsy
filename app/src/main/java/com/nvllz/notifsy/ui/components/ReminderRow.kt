@@ -301,6 +301,12 @@ private fun ReminderMeta(
             ),
         )
     }
+    reminder.urgency?.let {
+        InfoLine(
+            R.drawable.ic_badge_exclamation,
+            stringResource(R.string.urgent_title),
+        )
+    }
     if (reminder.dismissible) {
         InfoLine(
             R.drawable.ic_dismiss,

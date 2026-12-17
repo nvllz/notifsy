@@ -1,5 +1,15 @@
 package com.nvllz.notifsy.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -102,8 +113,10 @@ fun SettingRow(
     leading: (@Composable () -> Unit)? = null,
     centerContent: Boolean = false,
     verticalPadding: Dp = 13.dp,
+    horizontalPadding: Dp = 16.dp,
     titleIcon: Int? = null,
     titleIconDescription: String? = null,
+    animateSummary: Boolean = false,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val interaction = remember { MutableInteractionSource() }
@@ -123,7 +136,7 @@ fun SettingRow(
                 },
             )
             .alpha(if (enabled) 1f else 0.45f)
-            .padding(horizontal = 16.dp, vertical = verticalPadding)
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding)
             .heightIn(min = 30.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (centerContent) Arrangement.Center else Arrangement.Start,
@@ -158,21 +171,26 @@ fun SettingRow(
             } else {
                 Text(title, fontSize = 16.sp, lineHeight = 22.sp, color = ink)
             }
-            summary?.let {
-                Text(
-                    it,
-                    fontSize = summaryFontSize,
-                    lineHeight = (summaryFontSize.value + 4).sp,
-                    color = NotifsyTheme.colors.accent,
-                    style = LocalTextStyle.current.copy(
-                        lineBreak = LineBreak(
-                            strictness = LineBreak.Strictness.Default,
-                            wordBreak = LineBreak.WordBreak.Default,
-                            strategy = LineBreak.Strategy.Balanced,
-                        ),
-                    ),
-                    modifier = Modifier.padding(top = summaryTopPadding),
-                )
+            summary?.let { value ->
+                if (animateSummary) {
+                    AnimatedContent(
+                        targetState = value,
+                        transitionSpec = {
+                            (fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(120))).using(
+                                SizeTransform(clip = true) { _, _ ->
+                                    tween(180, easing = FastOutSlowInEasing)
+                                },
+                            )
+                        },
+                        label = "settingSummary",
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { text ->
+                        SettingSummaryText(text, summaryFontSize, summaryTopPadding)
+                    }
+                } else {
+                    SettingSummaryText(value, summaryFontSize, summaryTopPadding)
+                }
             }
         }
         if (!centerContent) {
@@ -193,6 +211,28 @@ fun SettingRow(
 }
 
 @Composable
+private fun SettingSummaryText(
+    text: String,
+    fontSize: TextUnit,
+    topPadding: Dp,
+) {
+    Text(
+        text,
+        fontSize = fontSize,
+        lineHeight = (fontSize.value + 4).sp,
+        color = NotifsyTheme.colors.accent,
+        style = LocalTextStyle.current.copy(
+            lineBreak = LineBreak(
+                strictness = LineBreak.Strictness.Default,
+                wordBreak = LineBreak.WordBreak.Default,
+                strategy = LineBreak.Strategy.Balanced,
+            ),
+        ),
+        modifier = Modifier.padding(top = topPadding),
+    )
+}
+
+@Composable
 fun SwitchSetting(
     title: String,
     checked: Boolean,
@@ -202,6 +242,10 @@ fun SwitchSetting(
     icon: Int? = null,
     enabled: Boolean = true,
     verticalPadding: Dp = 13.dp,
+    horizontalPadding: Dp = 16.dp,
+    onSettingsClick: (() -> Unit)? = null,
+    settingsContentDescription: String? = null,
+    animateSummary: Boolean = false,
 ) {
     SettingRow(
         title,
@@ -213,8 +257,35 @@ fun SwitchSetting(
         enabled = enabled,
         role = Role.Switch,
         verticalPadding = verticalPadding,
+        horizontalPadding = horizontalPadding,
+        animateSummary = animateSummary,
         onClick = { onCheckedChange(!checked) },
         trailing = {
+            if (onSettingsClick != null) {
+                AnimatedVisibility(
+                    visible = checked,
+                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.75f),
+                    exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.75f),
+                ) {
+                    Box(
+                        Modifier.padding(end = 6.dp).width(40.dp).height(32.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = onSettingsClick,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_settings),
+                            settingsContentDescription,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
             val dark = NotifsyTheme.dark
             val scheme = MaterialTheme.colorScheme
             val checkedThumb = if (dark) scheme.primary else scheme.onPrimary

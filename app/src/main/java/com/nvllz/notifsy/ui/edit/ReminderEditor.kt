@@ -1,15 +1,10 @@
 package com.nvllz.notifsy.ui.edit
 
 import android.os.SystemClock
-import android.view.View
 import android.view.ViewTreeObserver
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -17,8 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,24 +61,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.nvllz.notifsy.R
 import com.nvllz.notifsy.data.ReminderIcons
 import com.nvllz.notifsy.data.RepeatSchedule
 import com.nvllz.notifsy.data.Repetition
 import com.nvllz.notifsy.data.RepetitionType
 import com.nvllz.notifsy.data.ScheduledAlert
+import com.nvllz.notifsy.data.Urgency
 import com.nvllz.notifsy.notifications.NotificationChannels
 import com.nvllz.notifsy.ui.components.CircleIconButton
 import com.nvllz.notifsy.ui.components.ColorDialog
 import com.nvllz.notifsy.ui.components.DateTimePickerDialog
 import com.nvllz.notifsy.ui.components.EditorTextLink
 import com.nvllz.notifsy.ui.components.FormTextField
+import com.nvllz.notifsy.ui.components.FullScreenOverlay
 import com.nvllz.notifsy.ui.components.HintNote
 import com.nvllz.notifsy.ui.components.IconDialog
 import com.nvllz.notifsy.ui.components.NotifsyDialog
@@ -99,8 +90,10 @@ import com.nvllz.notifsy.ui.components.SettingRow
 import com.nvllz.notifsy.ui.components.SnoozeDialog
 import com.nvllz.notifsy.ui.components.SwitchSetting
 import com.nvllz.notifsy.ui.components.TimePickerDialog
+import com.nvllz.notifsy.ui.components.UrgentScreen
 import com.nvllz.notifsy.ui.components.rememberIs24HourFormat
 import com.nvllz.notifsy.ui.components.rememberLastNonNull
+import com.nvllz.notifsy.ui.components.urgentSummary
 import com.nvllz.notifsy.ui.theme.NotifsyTheme
 import com.nvllz.notifsy.util.AppPreferences
 import com.nvllz.notifsy.util.DateTimeText
@@ -153,6 +146,11 @@ fun ReminderEditor(
                 ?: Repetition(RepetitionType.DAILY, 1, weekStart = firstDayOfWeek),
         )
     }
+    var urgentPresent by rememberSaveable { mutableStateOf(false) }
+    var urgentSeed by rememberSaveable(stateSaver = UrgencySaver) {
+        mutableStateOf(initialDraft.urgency ?: Urgency())
+    }
+    var urgentSeedSet by rememberSaveable { mutableStateOf(initialDraft.urgency != null) }
     var showSnooze by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var confirmNoFuture by remember { mutableStateOf(false) }
@@ -176,6 +174,11 @@ fun ReminderEditor(
         repeatInitial = seed
         repeatPresent = true
         repeatVisible = true
+    }
+    val openUrgent: () -> Unit = {
+        keyboard?.hide()
+        focusManager.clearFocus()
+        urgentPresent = true
     }
     val runExit: (EditorExit) -> Unit = { exit ->
         freezeIme()
@@ -211,6 +214,8 @@ fun ReminderEditor(
     val shownDate = rememberLastNonNull(draft.date)
     val shownTime = rememberLastNonNull(draft.time)
     val shownRepetition = rememberLastNonNull(repetition)
+    val urgency = draft.urgency
+    val urgencySummary = urgency?.let { urgentSummary(context, it) }
     val today = LocalDate.now(clock)
     val dateSummary = remember(shownDate, today, datePattern) {
         shownDate?.let { DateTimeText.dateSummary(context, it, today, datePattern) }
@@ -278,7 +283,6 @@ fun ReminderEditor(
             repeatPresent = false
         }
     }
-
     val hidesKeyboard = showColor || showIcon || showDate || showSnooze
     LaunchedEffect(hidesKeyboard) {
         if (hidesKeyboard) keyboard?.hide()
@@ -506,6 +510,36 @@ fun ReminderEditor(
                             summary = stringResource(R.string.dismissible_summary),
                             icon = R.drawable.ic_dismiss,
                         )
+                        SettingDivider()
+                        SwitchSetting(
+                            title = stringResource(R.string.urgent_title),
+                            checked = urgency != null,
+                            onCheckedChange = { checked ->
+                                if (checked) {
+                                    val seed = resolveRealertSeed(
+                                        seedSet = urgentSeedSet,
+                                        seed = urgentSeed,
+                                        draft = draft,
+                                    )
+                                    urgentSeed = seed
+                                    urgentSeedSet = true
+                                    draft = draft.copy(urgency = seed)
+                                } else {
+                                    urgency?.let {
+                                        urgentSeed = it
+                                        urgentSeedSet = true
+                                    }
+                                    draft = draft.copy(urgency = null)
+                                }
+                            },
+                            summary = urgencySummary ?: stringResource(R.string.urgent_off),
+                            icon = R.drawable.ic_badge_exclamation,
+                            onSettingsClick = openUrgent,
+                            settingsContentDescription = stringResource(
+                                R.string.realert_settings_description,
+                            ),
+                            animateSummary = true,
+                        )
                     }
                     AnimatedVisibility(
                         visible = repetition != null,
@@ -718,7 +752,7 @@ fun ReminderEditor(
     }
 
     if (repeatPresent) {
-        RepeatScreenDialog(
+        FullScreenOverlay(
             visible = repeatVisible,
             onDismissRequest = { repeatVisible = false },
         ) {
@@ -737,6 +771,26 @@ fun ReminderEditor(
                 },
             )
         }
+    }
+
+    if (urgentPresent) {
+        val initialUrgency = draft.urgency ?: resolveRealertSeed(
+            seedSet = urgentSeedSet,
+            seed = urgentSeed,
+            draft = draft,
+        )
+        UrgentScreen(
+            initial = initialUrgency,
+            onDone = { value ->
+                urgentSeed = value
+                urgentSeedSet = true
+                draft = draft.copy(urgency = value)
+                urgentPresent = false
+            },
+            onBack = {
+                urgentPresent = false
+            },
+        )
     }
 }
 
@@ -805,67 +859,27 @@ private fun AutofocusTitle(focusRequester: FocusRequester) {
     }
 }
 
-@Composable
-private fun RepeatScreenDialog(
-    visible: Boolean,
-    onDismissRequest: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-            dismissOnBackPress = false,
-            dismissOnClickOutside = false,
-        ),
-    ) {
-        val window = generateSequence(LocalView.current) { it.parent as? View }
-            .filterIsInstance<DialogWindowProvider>().firstOrNull()?.window
-        DisposableEffect(window) {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            window?.setDimAmount(0f)
-            window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-            window?.setWindowAnimations(0)
-            onDispose { }
-        }
-        val dark = NotifsyTheme.dark
-        DisposableEffect(window, dark) {
-            window?.let {
-                WindowInsetsControllerCompat(it, it.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
-                }
-            }
-            onDispose { }
-        }
-        val transition = remember { MutableTransitionState(false).apply { targetState = true } }
-        LaunchedEffect(visible) { transition.targetState = visible }
-        Box(Modifier.fillMaxSize()) {
-            AnimatedVisibility(
-                visibleState = transition,
-                enter = slideInHorizontally(
-                    tween(REPEAT_SLIDE_MS, easing = LinearOutSlowInEasing),
-                ) { it } + fadeIn(tween(140)),
-                exit = slideOutHorizontally(
-                    tween(REPEAT_SLIDE_MS, easing = FastOutLinearInEasing),
-                ) { it } + fadeOut(tween(180)),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                Box(Modifier.fillMaxSize().background(NotifsyTheme.colors.background)) {
-                    content()
-                }
-            }
-        }
-    }
-}
-
-private const val REPEAT_SLIDE_MS = 250
 private const val REPEAT_EXIT_MS = 320L
 private const val ALERT_STYLE_ENTER_MS = 200
 private const val ALERT_STYLE_EXIT_MS = 180
 
 private enum class EditorExit { BACK, ARCHIVE, DELETE, DUPLICATE }
+
+private fun resolveRealertSeed(
+    seedSet: Boolean,
+    seed: Urgency,
+    draft: ReminderDraft,
+): Urgency = if (seedSet) {
+    seed
+} else {
+    val preset = AppPreferences.newReminderDefaults().realertPreset
+    Urgency(
+        intervalMinutes = preset.intervalMinutes,
+        maxRealerts = preset.maxRealerts,
+        soundMode = preset.soundMode
+            ?: if (draft.isScheduled) draft.alertStyle else ScheduledAlert.SILENT,
+    )
+}
 
 private fun String.toDayOfWeek(): DayOfWeek = when (this) {
     "sunday" -> DayOfWeek.SUNDAY

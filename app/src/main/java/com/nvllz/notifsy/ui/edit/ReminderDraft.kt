@@ -10,6 +10,7 @@ import com.nvllz.notifsy.data.RepetitionType
 import com.nvllz.notifsy.data.ScheduledAlert
 import com.nvllz.notifsy.data.SkipCodec
 import com.nvllz.notifsy.data.SkipMode
+import com.nvllz.notifsy.data.Urgency
 import com.nvllz.notifsy.ui.theme.ReminderPalette
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -29,6 +30,7 @@ data class ReminderDraft(
     val dismissible: Boolean = false,
     val temporary: Boolean = false,
     val snoozeMinutes: Int? = null,
+    val urgency: Urgency? = null,
 ) {
     val dateTime: LocalDateTime?
         get() = date?.let { day -> time?.let { clock -> LocalDateTime.of(day, clock) } }
@@ -60,9 +62,23 @@ data class ReminderDraft(
             dismissible = reminder.dismissible,
             temporary = reminder.temporary,
             snoozeMinutes = reminder.snoozeMinutes,
+            urgency = reminder.urgency,
         )
     }
 }
+
+val UrgencySaver: Saver<Urgency, Any> = listSaver<Urgency, Any>(
+    save = { urgency ->
+        listOf(urgency.intervalMinutes, urgency.maxRealerts, urgency.soundMode.name)
+    },
+    restore = { values ->
+        Urgency(
+            intervalMinutes = values[0] as Int,
+            maxRealerts = values[1] as Int,
+            soundMode = ScheduledAlert.valueOf(values[2] as String),
+        )
+    },
+)
 
 val ReminderDraftSaver: Saver<ReminderDraft, Any> = listSaver<ReminderDraft, Any>(
     save = { draft ->
@@ -96,6 +112,9 @@ val ReminderDraftSaver: Saver<ReminderDraft, Any> = listSaver<ReminderDraft, Any
             )?.joinToString(",").orEmpty(),
             draft.repetition?.skipMode?.name.orEmpty(),
             SkipCodec.encode(draft.repetition?.skips.orEmpty()),
+            draft.urgency?.intervalMinutes ?: 0,
+            draft.urgency?.maxRealerts ?: 0,
+            draft.urgency?.soundMode?.name.orEmpty(),
         )
     },
     restore = { values ->
@@ -112,6 +131,14 @@ val ReminderDraftSaver: Saver<ReminderDraft, Any> = listSaver<ReminderDraft, Any
         val repeatWeekdayPositions = (values.getOrNull(20) as? String).orEmpty()
         val repeatSkipMode = values.getOrNull(21) as? String
         val repeatSkips = values.getOrNull(22) as? String
+        val urgentInterval = (values.getOrNull(23) as? Int)
+            ?.takeIf { it in Urgency.MIN_INTERVAL_MINUTES..Urgency.MAX_INTERVAL_MINUTES }
+        val urgentMaxAlerts = (values.getOrNull(24) as? Int)
+            ?.takeIf { it in Urgency.MIN_MAX_REALERTS..Urgency.MAX_MAX_REALERTS }
+            ?: Urgency.DEFAULT_MAX_REALERTS
+        val urgentSound = (values.getOrNull(25) as? String)
+            ?.let { runCatching { ScheduledAlert.valueOf(it) }.getOrNull() }
+            ?: ScheduledAlert.SILENT
         ReminderDraft(
             title = values[0] as String,
             body = values[1] as String,
@@ -163,6 +190,13 @@ val ReminderDraftSaver: Saver<ReminderDraft, Any> = listSaver<ReminderDraft, Any
             temporary = values[9] as Boolean,
             snoozeMinutes = (values.getOrNull(10) as? Int)?.takeIf { it > 0 },
             icon = values.getOrNull(11) as? String ?: ReminderIcons.DEFAULT,
+            urgency = urgentInterval?.let { interval ->
+                Urgency(
+                    intervalMinutes = interval,
+                    maxRealerts = urgentMaxAlerts,
+                    soundMode = urgentSound,
+                )
+            },
         )
     },
 )

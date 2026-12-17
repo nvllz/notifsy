@@ -280,11 +280,11 @@ internal fun TimeChip(
 }
 
 @Composable
-private fun UnitDropdown(
+internal fun <T> UnitDropdown(
     label: String,
-    units: List<Pair<RepetitionType, String>>,
-    selected: RepetitionType,
-    onSelect: (RepetitionType) -> Unit,
+    units: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
