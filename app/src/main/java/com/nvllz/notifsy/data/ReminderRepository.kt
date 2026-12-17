@@ -64,13 +64,15 @@ class ReminderRepository(
             var alerted = false
             var changed = false
             val cleared = mutableListOf<Reminder>()
-            for (row in rows) {
+            for (current in rows) {
+                var row = current
                 if (row.archived) {
                     if (NotificationHelper.notificationId(row.id) in shown) notifier.cancel(row.id)
                     if (row.lastFiredAt != null) {
                         scheduler.cancelFire(row.id)
                         scheduler.cancelGuard(row.id)
                     }
+                    scheduler.cancelRealert(row.id)
                     continue
                 }
                 if (row.repeatExpired()) {
@@ -81,21 +83,35 @@ class ReminderRepository(
                 }
                 val dueAt = row.dueAt
                 if (!row.isDue(now)) {
-                    if (row.lastFiredAt != null) {
-                        val clearedRow = row.copy(lastFiredAt = null, updatedAt = now)
+                    val hadLastFired = row.lastFiredAt != null
+                    val hadUrgentState = row.urgentAlerts != 0 ||
+                        row.urgentNextAt != null ||
+                        row.urgentMuted
+                    if (hadLastFired || hadUrgentState) {
+                        val clearedRow = row.copy(
+                            lastFiredAt = null,
+                            urgentAlerts = 0,
+                            urgentNextAt = null,
+                            urgentMuted = false,
+                            updatedAt = now,
+                        )
                         cleared.add(clearedRow)
                         rows = rows.replaced(clearedRow)
                         changed = true
                     }
                     if (NotificationHelper.notificationId(row.id) in shown) notifier.cancel(row.id)
-                    if (row.lastFiredAt != null && !row.dismissible) scheduler.cancelGuard(row.id)
+                    if (hadLastFired && !row.dismissible) scheduler.cancelGuard(row.id)
+                    scheduler.cancelRealert(row.id)
                     if (dueAt != null) scheduler.scheduleFire(row.id, dueAt)
                     continue
                 }
                 scheduler.cancelFire(row.id)
                 if (row.lastFiredAt == null) {
-                    if (!notifier.canPost(row)) continue
-                    val fired = row.copy(lastFiredAt = now, updatedAt = now)
+                    if (!notifier.canPost(row)) {
+                        scheduler.cancelRealert(row.id)
+                        continue
+                    }
+                    val fired = row.onFired(now)
                     database.update(fired)
                     rows = rows.replaced(fired)
                     changed = true
@@ -104,19 +120,73 @@ class ReminderRepository(
                     } else {
                         scheduler.scheduleGuard(fired.id)
                     }
+                    syncRealert(fired)
                     notifier.post(fired, silent = alerted)
                     alerted = true
-                } else if (!row.dismissible) {
+                    continue
+                }
+                if (row.urgency != null &&
+                    !row.urgentMuted &&
+                    row.urgentAlerts == 0 &&
+                    row.urgentNextAt == null
+                ) {
+                    val rearmed = row.rearmedUrgent(now)
+                    database.update(rearmed)
+                    rows = rows.replaced(rearmed)
+                    row = rearmed
+                    changed = true
+                }
+                val urgency = row.urgency
+                val nextAt = row.urgentNextAt
+                if (urgency != null && !row.urgentMuted && nextAt != null) {
+                    if (row.urgentAlerts < urgency.maxRealerts) {
+                        if (!nextAt.isAfter(now)) {
+                            if (!notifier.canPost(row)) {
+                                scheduler.cancelGuard(row.id)
+                                scheduler.cancelRealert(row.id)
+                                continue
+                            }
+                            val updated = row.onRealert(now)
+                            database.update(updated)
+                            rows = rows.replaced(updated)
+                            changed = true
+                            if (updated.dismissible) {
+                                scheduler.cancelGuard(updated.id)
+                            } else {
+                                scheduler.scheduleGuard(updated.id)
+                            }
+                            syncRealert(updated)
+                            notifier.post(updated, silent = false)
+                            alerted = true
+                            continue
+                        }
+                    } else {
+                        val capped = row.copy(urgentNextAt = null, updatedAt = now)
+                        database.update(capped)
+                        rows = rows.replaced(capped)
+                        row = capped
+                        changed = true
+                        scheduler.cancelRealert(capped.id)
+                    }
+                }
+                if (!row.dismissible) {
                     if (!notifier.canPost(row)) {
                         scheduler.cancelGuard(row.id)
+                        scheduler.cancelRealert(row.id)
                         continue
                     }
                     scheduler.scheduleGuard(row.id)
+                    syncRealert(row)
                     if (NotificationHelper.notificationId(row.id) !in shown) {
                         notifier.post(row, silent = true)
                     }
                 } else {
                     scheduler.cancelGuard(row.id)
+                    if (notifier.canPost(row)) {
+                        syncRealert(row)
+                    } else {
+                        scheduler.cancelRealert(row.id)
+                    }
                     val missing = NotificationHelper.notificationId(row.id) !in shown
                     if (missing && notifier.canPost(row)) notifier.post(row, silent = true)
                 }
@@ -139,6 +209,7 @@ class ReminderRepository(
                 if (id !in importedIds) {
                     scheduler.cancelFire(id)
                     scheduler.cancelGuard(id)
+                    scheduler.cancelRealert(id)
                 }
             }
             deletedBuffer = emptyList()
@@ -197,6 +268,9 @@ class ReminderRepository(
                         archived = true,
                         archivedAt = now,
                         hidden = false,
+                        urgentAlerts = 0,
+                        urgentNextAt = null,
+                        urgentMuted = false,
                         updatedAt = now,
                     )
                     database.update(archived)
@@ -256,7 +330,7 @@ class ReminderRepository(
         mutex.withLock {
             if (token != deletedToken || deletedBuffer.isEmpty()) return@withLock emptyList()
             val now = now()
-            val restored = deletedBuffer.map { prepareDelivery(it, now) }
+            val restored = deletedBuffer.map { prepareDelivery(it.clearedUrgent(), now) }
             database.insertAll(restored.map { it.first })
             deletedBuffer = emptyList()
             deletedToken = 0
@@ -284,6 +358,9 @@ class ReminderRepository(
                 archived = false,
                 archivedAt = null,
                 hidden = false,
+                urgentAlerts = 0,
+                urgentNextAt = null,
+                urgentMuted = false,
                 updatedAt = now,
             )
             val (prepared, silent) = prepareDelivery(restored, now)
@@ -306,6 +383,9 @@ class ReminderRepository(
                     reminder.copy(
                         archived = false,
                         archivedAt = null,
+                        urgentAlerts = 0,
+                        urgentNextAt = null,
+                        urgentMuted = false,
                         updatedAt = now,
                     ),
                     now,
@@ -353,20 +433,108 @@ class ReminderRepository(
             }
             val dueAt = reminder.dueAt
             if (dueAt != null && dueAt.isAfter(now)) {
+                scheduler.cancelRealert(id)
                 scheduler.scheduleFire(id, dueAt)
                 return@withLock null
             }
             if (!notifier.canPost(reminder)) {
                 scheduler.cancelGuard(id)
+                scheduler.cancelRealert(id)
                 return@withLock null
             }
             val alreadyFired = reminder.lastFiredAt != null
-            val fired = reminder.copy(lastFiredAt = now, updatedAt = now)
+            val fired = if (alreadyFired) {
+                reminder.copy(lastFiredAt = now, updatedAt = now)
+            } else {
+                reminder.onFired(now)
+            }
             database.update(fired)
             publishUpsert(fired)
             if (fired.dismissible) scheduler.cancelGuard(id) else scheduler.scheduleGuard(id)
+            syncRealert(fired)
             notifier.post(fired, silent = alreadyFired)
             fired
+        }
+    }
+
+    suspend fun realert(id: String): Reminder? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val reminder = database.readById(id)
+            if (reminder == null || reminder.archived) {
+                cancelDelivery(id)
+                return@withLock null
+            }
+            val urgency = reminder.urgency
+            if (urgency == null) {
+                scheduler.cancelRealert(id)
+                return@withLock null
+            }
+            val now = now()
+            if (reminder.repeatExpired()) {
+                val ended = endRepeat(reminder, now)
+                if (ended == null) publishRemove(reminder.id) else publishUpsert(ended)
+                return@withLock null
+            }
+            if (reminder.urgentMuted) {
+                scheduler.cancelRealert(id)
+                return@withLock null
+            }
+            val nextAt = reminder.urgentNextAt
+            if (nextAt == null) {
+                scheduler.cancelRealert(id)
+                return@withLock null
+            }
+            if (reminder.urgentAlerts >= urgency.maxRealerts) {
+                val capped = reminder.copy(urgentNextAt = null, updatedAt = now)
+                database.update(capped)
+                publishUpsert(capped)
+                scheduler.cancelRealert(id)
+                return@withLock capped
+            }
+            if (nextAt.isAfter(now)) {
+                scheduler.scheduleRealert(id, nextAt)
+                return@withLock reminder
+            }
+            if (!reminder.isDue(now)) {
+                scheduler.cancelRealert(id)
+                return@withLock reminder
+            }
+            if (!notifier.canPost(reminder)) {
+                scheduler.cancelRealert(id)
+                return@withLock reminder
+            }
+            val updated = reminder.onRealert(now)
+            database.update(updated)
+            publishUpsert(updated)
+            if (!updated.dismissible) scheduler.scheduleGuard(id)
+            syncRealert(updated)
+            notifier.post(updated, silent = false)
+            updated
+        }
+    }
+
+    suspend fun mute(id: String): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val existing = database.readById(id)
+            if (existing == null || existing.archived || existing.urgency == null) {
+                scheduler.cancelRealert(id)
+                return@withLock false
+            }
+            if (existing.urgentMuted && existing.urgentNextAt == null) {
+                scheduler.cancelRealert(id)
+                return@withLock true
+            }
+            val now = now()
+            val updated = existing.copy(
+                urgentNextAt = null,
+                urgentMuted = true,
+                updatedAt = now,
+            )
+            database.update(updated)
+            publishUpsert(updated)
+            scheduler.cancelRealert(id)
+            if (notifier.isActive(id)) notifier.post(updated, silent = true)
+            true
         }
     }
 
@@ -441,6 +609,9 @@ class ReminderRepository(
                         dateTime = next,
                         snoozedUntil = null,
                         lastFiredAt = null,
+                        urgentAlerts = 0,
+                        urgentNextAt = null,
+                        urgentMuted = false,
                         updatedAt = now,
                     )
                     database.update(updated)
@@ -448,6 +619,7 @@ class ReminderRepository(
                     notifier.cancel(id)
                     scheduler.cancelFire(id)
                     scheduler.cancelGuard(id)
+                    scheduler.cancelRealert(id)
                     scheduler.scheduleFire(id, next)
                 }
                 existing.temporary -> {
@@ -460,6 +632,9 @@ class ReminderRepository(
                         archived = true,
                         archivedAt = now,
                         hidden = false,
+                        urgentAlerts = 0,
+                        urgentNextAt = null,
+                        urgentMuted = false,
                         updatedAt = now,
                     )
                     database.update(updated)
@@ -489,6 +664,9 @@ class ReminderRepository(
             val updated = existing.copy(
                 snoozedUntil = until,
                 lastFiredAt = null,
+                urgentAlerts = 0,
+                urgentNextAt = null,
+                urgentMuted = false,
                 updatedAt = now,
             )
             database.update(updated)
@@ -496,6 +674,7 @@ class ReminderRepository(
             notifier.cancel(id)
             scheduler.cancelFire(id)
             scheduler.cancelGuard(id)
+            scheduler.cancelRealert(id)
             scheduler.scheduleFire(id, until)
             updated
         }
@@ -518,8 +697,12 @@ class ReminderRepository(
                     val cleared = existing.copy(
                         snoozedUntil = null,
                         lastFiredAt = null,
+                        urgentAlerts = 0,
+                        urgentNextAt = null,
+                        urgentMuted = false,
                         updatedAt = now,
                     )
+                    scheduler.cancelRealert(id)
                     val (prepared, silent) = prepareDelivery(cleared, now)
                     database.update(prepared)
                     publishUpsert(prepared)
@@ -529,6 +712,9 @@ class ReminderRepository(
                 val updated = existing.copy(
                     snoozedUntil = until,
                     lastFiredAt = null,
+                    urgentAlerts = 0,
+                    urgentNextAt = null,
+                    urgentMuted = false,
                     updatedAt = now,
                 )
                 database.update(updated)
@@ -536,6 +722,7 @@ class ReminderRepository(
                 notifier.cancel(id)
                 scheduler.cancelFire(id)
                 scheduler.cancelGuard(id)
+                scheduler.cancelRealert(id)
                 scheduler.scheduleFire(id, until)
                 updated
             }
@@ -562,6 +749,9 @@ class ReminderRepository(
                     archived = true,
                     archivedAt = now,
                     hidden = false,
+                    urgentAlerts = 0,
+                    urgentNextAt = null,
+                    urgentMuted = false,
                     updatedAt = now,
                 )
                 database.update(updated)
@@ -589,6 +779,9 @@ class ReminderRepository(
             archived = true,
             archivedAt = now,
             hidden = false,
+            urgentAlerts = 0,
+            urgentNextAt = null,
+            urgentMuted = false,
             updatedAt = now,
         )
         database.update(archived)
@@ -615,18 +808,27 @@ class ReminderRepository(
         if (reminder.archived) return reminder to false
         val dueAt = reminder.dueAt
         if (dueAt != null && dueAt.isAfter(now)) {
-            val prepared = if (reminder.lastFiredAt == null) {
+            val prepared = if (reminder.lastFiredAt == null && !reminder.hasUrgentState()) {
                 reminder
             } else {
-                reminder.copy(lastFiredAt = null)
+                reminder.clearedUrgent().copy(lastFiredAt = null)
             }
             return prepared to false
         }
         if (!notifier.canPost(reminder)) return reminder to false
         return if (reminder.lastFiredAt == null) {
-            reminder.copy(lastFiredAt = now, updatedAt = now) to false
+            reminder.onFired(now) to false
         } else {
-            reminder to true
+            val prepared = if (reminder.urgency != null &&
+                !reminder.urgentMuted &&
+                reminder.urgentAlerts == 0 &&
+                reminder.urgentNextAt == null
+            ) {
+                reminder.rearmedUrgent(now)
+            } else {
+                reminder
+            }
+            prepared to true
         }
     }
 
@@ -638,6 +840,7 @@ class ReminderRepository(
         val dueAt = reminder.dueAt
         notifier.cancel(reminder.id)
         scheduler.cancelFire(reminder.id)
+        scheduler.cancelRealert(reminder.id)
         if (dueAt != null && dueAt.isAfter(now)) {
             scheduler.cancelGuard(reminder.id)
             scheduler.scheduleFire(reminder.id, dueAt)
@@ -647,6 +850,7 @@ class ReminderRepository(
             } else {
                 scheduler.scheduleGuard(reminder.id)
             }
+            syncRealert(reminder)
             notifier.post(reminder, silent)
         } else {
             scheduler.cancelGuard(reminder.id)
@@ -656,7 +860,62 @@ class ReminderRepository(
     private fun cancelDelivery(id: String) {
         scheduler.cancelFire(id)
         scheduler.cancelGuard(id)
+        scheduler.cancelRealert(id)
         notifier.cancel(id)
+    }
+
+    private fun Reminder.clearedUrgent(): Reminder = copy(
+        urgentAlerts = 0,
+        urgentNextAt = null,
+        urgentMuted = false,
+    )
+
+    private fun Reminder.hasUrgentState(): Boolean =
+        urgentAlerts != 0 || urgentNextAt != null || urgentMuted
+
+    private fun Reminder.onFired(now: LocalDateTime): Reminder {
+        val urgencyConfig = urgency
+        val fired = if (urgencyConfig == null) {
+            clearedUrgent()
+        } else {
+            val cycle = UrgentSchedule.arm(now, urgencyConfig)
+            copy(
+                urgentAlerts = cycle.alerts,
+                urgentNextAt = cycle.nextAt,
+                urgentMuted = false,
+            )
+        }
+        return fired.copy(lastFiredAt = now, updatedAt = now)
+    }
+
+    private fun Reminder.onRealert(now: LocalDateTime): Reminder {
+        val urgencyConfig = urgency ?: return this
+        val cycle = UrgentSchedule.realert(now, urgentAlerts, urgencyConfig)
+        return copy(
+            urgentAlerts = cycle.alerts,
+            urgentNextAt = cycle.nextAt,
+            updatedAt = now,
+        )
+    }
+
+    private fun Reminder.rearmedUrgent(now: LocalDateTime): Reminder {
+        val urgencyConfig = urgency ?: return this
+        val cycle = UrgentSchedule.arm(now, urgencyConfig)
+        return copy(
+            urgentAlerts = cycle.alerts,
+            urgentNextAt = cycle.nextAt,
+            urgentMuted = false,
+            updatedAt = now,
+        )
+    }
+
+    private fun syncRealert(reminder: Reminder) {
+        val nextAt = reminder.urgentNextAt
+        if (reminder.urgency != null && !reminder.urgentMuted && nextAt != null) {
+            scheduler.scheduleRealert(reminder.id, nextAt)
+        } else {
+            scheduler.cancelRealert(reminder.id)
+        }
     }
 
     private fun now(): LocalDateTime = LocalDateTime.now(clock)
@@ -734,6 +993,10 @@ private fun ReminderDraft.toNewReminder(
     snoozedUntil = null,
     snoozeMinutes = snoozeMinutes,
     lastFiredAt = null,
+    urgency = urgency,
+    urgentAlerts = 0,
+    urgentNextAt = null,
+    urgentMuted = false,
     createdAt = now,
     updatedAt = now,
 )
@@ -751,5 +1014,9 @@ private fun ReminderDraft.applyTo(existing: Reminder, now: LocalDateTime): Remin
         temporary = temporary,
         snoozedUntil = null,
         snoozeMinutes = snoozeMinutes,
+        urgency = urgency,
+        urgentAlerts = 0,
+        urgentNextAt = null,
+        urgentMuted = false,
         updatedAt = now,
     )

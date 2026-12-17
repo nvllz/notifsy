@@ -9,8 +9,10 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.nvllz.notifsy.data.RealertPreset
 import com.nvllz.notifsy.data.ReminderIcons
 import com.nvllz.notifsy.data.ScheduledAlert
+import com.nvllz.notifsy.data.Urgency
 import com.nvllz.notifsy.ui.theme.ReminderPalette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,7 @@ object AppPreferences {
         val icon: String,
         val lowercase: Boolean,
         val snoozeMinutes: Int?,
+        val realertPreset: RealertPreset,
     )
 
     data class ImportedSettings(
@@ -54,6 +57,7 @@ object AppPreferences {
         val backupIncludeReminders: Boolean? = null,
         val screenPrivacy: Boolean? = null,
         val snoozeAskEachTime: Boolean? = null,
+        val realertPreset: RealertPreset? = null,
     )
 
     object PreferenceKeys {
@@ -70,6 +74,9 @@ object AppPreferences {
         val DEFAULT_COLOR = intPreferencesKey("default_color")
         val DEFAULT_ICON = stringPreferencesKey("default_icon")
         val DEFAULT_LOWERCASE = booleanPreferencesKey("default_lowercase")
+        val REALERT_INTERVAL_MINUTES = intPreferencesKey("realert_interval_minutes")
+        val REALERT_MAX_REALERTS = intPreferencesKey("realert_max_realerts")
+        val REALERT_SOUND_MODE = stringPreferencesKey("realert_sound_mode")
         val BACKUP_INCLUDE_REMINDERS = booleanPreferencesKey("backup_include_reminders")
         val SCREEN_PRIVACY = booleanPreferencesKey("screen_privacy")
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
@@ -93,6 +100,7 @@ object AppPreferences {
         val defaultColor: Int,
         val defaultIcon: String,
         val defaultLowercase: Boolean,
+        val realertPreset: RealertPreset,
         val screenPrivacy: Boolean,
         val biometricLock: Boolean,
         val onboardingCompleted: Boolean,
@@ -161,6 +169,17 @@ object AppPreferences {
     private fun Preferences.defaultLowercaseValue(): Boolean =
         this[PreferenceKeys.DEFAULT_LOWERCASE] ?: false
 
+    private fun Preferences.realertPresetValue(): RealertPreset = RealertPreset(
+        intervalMinutes = this[PreferenceKeys.REALERT_INTERVAL_MINUTES]
+            ?.coerceIn(Urgency.MIN_INTERVAL_MINUTES, Urgency.MAX_INTERVAL_MINUTES)
+            ?: Urgency.DEFAULT_INTERVAL_MINUTES,
+        maxRealerts = this[PreferenceKeys.REALERT_MAX_REALERTS]
+            ?.coerceIn(Urgency.MIN_MAX_REALERTS, Urgency.MAX_MAX_REALERTS)
+            ?: Urgency.DEFAULT_MAX_REALERTS,
+        soundMode = this[PreferenceKeys.REALERT_SOUND_MODE]
+            ?.let { stored -> runCatching { ScheduledAlert.valueOf(stored) }.getOrNull() },
+    )
+
     private fun Preferences.screenPrivacyValue(): Boolean =
         this[PreferenceKeys.SCREEN_PRIVACY] ?: false
 
@@ -184,6 +203,7 @@ object AppPreferences {
         defaultColor = defaultColorValue(),
         defaultIcon = defaultIconValue(),
         defaultLowercase = defaultLowercaseValue(),
+        realertPreset = realertPresetValue(),
         screenPrivacy = screenPrivacyValue(),
         biometricLock = biometricLockValue(),
         onboardingCompleted = onboardingCompletedValue(),
@@ -326,6 +346,22 @@ object AppPreferences {
         snapshot = dataStore.edit { it[PreferenceKeys.DEFAULT_LOWERCASE] = value }.toSnapshot()
     }
 
+    fun realertPresetFlow(): Flow<RealertPreset> =
+        dataStore.data.map { it.realertPresetValue() }
+
+    suspend fun setRealertPreset(value: RealertPreset) {
+        snapshot = dataStore.edit { prefs ->
+            prefs[PreferenceKeys.REALERT_INTERVAL_MINUTES] = value.intervalMinutes
+            prefs[PreferenceKeys.REALERT_MAX_REALERTS] = value.maxRealerts
+            val sound = value.soundMode
+            if (sound == null) {
+                prefs.remove(PreferenceKeys.REALERT_SOUND_MODE)
+            } else {
+                prefs[PreferenceKeys.REALERT_SOUND_MODE] = sound.name
+            }
+        }.toSnapshot()
+    }
+
     fun backupIncludeRemindersFlow(): Flow<Boolean> =
         dataStore.data.map { it[PreferenceKeys.BACKUP_INCLUDE_REMINDERS] ?: true }
 
@@ -381,6 +417,7 @@ object AppPreferences {
             icon = current.defaultIcon,
             lowercase = current.defaultLowercase,
             snoozeMinutes = current.snoozeMinutes,
+            realertPreset = current.realertPreset,
         )
     }
 
@@ -417,6 +454,16 @@ object AppPreferences {
             }
             settings.defaultLowercase?.let {
                 prefs[PreferenceKeys.DEFAULT_LOWERCASE] = it
+            }
+            settings.realertPreset?.let { preset ->
+                prefs[PreferenceKeys.REALERT_INTERVAL_MINUTES] = preset.intervalMinutes
+                prefs[PreferenceKeys.REALERT_MAX_REALERTS] = preset.maxRealerts
+                val sound = preset.soundMode
+                if (sound == null) {
+                    prefs.remove(PreferenceKeys.REALERT_SOUND_MODE)
+                } else {
+                    prefs[PreferenceKeys.REALERT_SOUND_MODE] = sound.name
+                }
             }
             settings.backupIncludeReminders?.let {
                 prefs[PreferenceKeys.BACKUP_INCLUDE_REMINDERS] = it

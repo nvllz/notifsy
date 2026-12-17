@@ -160,6 +160,12 @@ class ReminderDatabase(context: Context) :
                 $COL_SNOOZED_UNTIL TEXT,
                 $COL_SNOOZE_MINUTES INTEGER,
                 $COL_LAST_FIRED_AT TEXT,
+                $COL_URGENT_INTERVAL INTEGER,
+                $COL_URGENT_MAX_ALERTS INTEGER NOT NULL DEFAULT ${Urgency.DEFAULT_MAX_REALERTS},
+                $COL_URGENT_SOUND TEXT,
+                $COL_URGENT_ALERTS INTEGER NOT NULL DEFAULT 0,
+                $COL_URGENT_NEXT_AT TEXT,
+                $COL_URGENT_MUTED INTEGER NOT NULL DEFAULT 0,
                 $COL_CREATED_AT TEXT NOT NULL,
                 $COL_UPDATED_AT TEXT NOT NULL
             )
@@ -170,9 +176,35 @@ class ReminderDatabase(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        Log.i(TAG, "Resetting database from version $oldVersion to $newVersion")
-        db.execSQL("DROP TABLE IF EXISTS $TABLE")
-        onCreate(db)
+        Log.i(TAG, "Migrating database from version $oldVersion to $newVersion")
+        if (oldVersion < 14) {
+            addColumnIfMissing(db, COL_URGENT_INTERVAL, "INTEGER")
+            addColumnIfMissing(
+                db,
+                COL_URGENT_MAX_ALERTS,
+                "INTEGER NOT NULL DEFAULT ${Urgency.DEFAULT_MAX_REALERTS}",
+            )
+            addColumnIfMissing(db, COL_URGENT_SOUND, "TEXT")
+            addColumnIfMissing(db, COL_URGENT_ALERTS, "INTEGER NOT NULL DEFAULT 0")
+            addColumnIfMissing(db, COL_URGENT_NEXT_AT, "TEXT")
+            addColumnIfMissing(db, COL_URGENT_MUTED, "INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
+    private fun addColumnIfMissing(db: SQLiteDatabase, column: String, definition: String) {
+        var present = false
+        db.rawQuery("PRAGMA table_info($TABLE)", null).use { cursor ->
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
+            while (cursor.moveToNext()) {
+                if (cursor.getString(nameIndex) == column) {
+                    present = true
+                    break
+                }
+            }
+        }
+        if (!present) {
+            db.execSQL("ALTER TABLE $TABLE ADD COLUMN $column $definition")
+        }
     }
 
     private fun Cursor.readReminder(): Reminder {
@@ -219,9 +251,29 @@ class ReminderDatabase(context: Context) :
             }
             else -> error("Invalid repetition columns")
         }
-        val alertStyle = ScheduledAlert.valueOf(
-            stringOrNull(COL_ALERT_STYLE) ?: ScheduledAlert.RING_VIBRATE.name,
-        )
+        val alertStyle = runCatching {
+            ScheduledAlert.valueOf(
+                stringOrNull(COL_ALERT_STYLE) ?: ScheduledAlert.RING_VIBRATE.name,
+            )
+        }.getOrNull() ?: ScheduledAlert.RING_VIBRATE
+        val urgentInterval = intOrNull(COL_URGENT_INTERVAL)
+        val urgency = urgentInterval?.let { interval ->
+            val urgentSound = stringOrNull(COL_URGENT_SOUND)
+                ?.let { name -> runCatching { ScheduledAlert.valueOf(name) }.getOrNull() }
+                ?: alertStyle
+            Urgency(
+                intervalMinutes = interval.coerceIn(
+                    Urgency.MIN_INTERVAL_MINUTES,
+                    Urgency.MAX_INTERVAL_MINUTES,
+                ),
+                maxRealerts = (intOrNull(COL_URGENT_MAX_ALERTS)
+                    ?: Urgency.DEFAULT_MAX_REALERTS).coerceIn(
+                    Urgency.MIN_MAX_REALERTS,
+                    Urgency.MAX_MAX_REALERTS,
+                ),
+                soundMode = urgentSound,
+            )
+        }
         return Reminder(
             id = stringOrNull(COL_ID) ?: error("Missing id"),
             title = stringOrNull(COL_TITLE) ?: error("Missing title"),
@@ -239,6 +291,10 @@ class ReminderDatabase(context: Context) :
             snoozedUntil = localDateTimeOrNull(COL_SNOOZED_UNTIL),
             snoozeMinutes = intOrNull(COL_SNOOZE_MINUTES),
             lastFiredAt = localDateTimeOrNull(COL_LAST_FIRED_AT),
+            urgency = urgency,
+            urgentAlerts = intOrNull(COL_URGENT_ALERTS) ?: 0,
+            urgentNextAt = localDateTimeOrNull(COL_URGENT_NEXT_AT),
+            urgentMuted = getInt(getColumnIndexOrThrow(COL_URGENT_MUTED)) != 0,
             createdAt = localDateTimeOrNull(COL_CREATED_AT) ?: error("Missing created_at"),
             updatedAt = localDateTimeOrNull(COL_UPDATED_AT) ?: error("Missing updated_at"),
         )
@@ -380,6 +436,12 @@ class ReminderDatabase(context: Context) :
         put(COL_SNOOZED_UNTIL, snoozedUntil?.toString())
         put(COL_SNOOZE_MINUTES, snoozeMinutes)
         put(COL_LAST_FIRED_AT, lastFiredAt?.toString())
+        put(COL_URGENT_INTERVAL, urgency?.intervalMinutes)
+        put(COL_URGENT_MAX_ALERTS, urgency?.maxRealerts ?: Urgency.DEFAULT_MAX_REALERTS)
+        put(COL_URGENT_SOUND, urgency?.soundMode?.name)
+        put(COL_URGENT_ALERTS, urgentAlerts)
+        put(COL_URGENT_NEXT_AT, urgentNextAt?.toString())
+        put(COL_URGENT_MUTED, if (urgentMuted) 1 else 0)
         put(COL_CREATED_AT, createdAt.toString())
         put(COL_UPDATED_AT, updatedAt.toString())
     }
@@ -387,7 +449,7 @@ class ReminderDatabase(context: Context) :
     private companion object {
         const val TAG = "ReminderDatabase"
         const val DATABASE_NAME = "notifsy.db"
-        const val DATABASE_VERSION = 13
+        const val DATABASE_VERSION = 14
         val REPEAT_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
         const val TABLE = "reminders"
@@ -419,6 +481,12 @@ class ReminderDatabase(context: Context) :
         const val COL_SNOOZED_UNTIL = "snoozed_until"
         const val COL_SNOOZE_MINUTES = "snooze_minutes"
         const val COL_LAST_FIRED_AT = "last_fired_at"
+        const val COL_URGENT_INTERVAL = "urgent_interval"
+        const val COL_URGENT_MAX_ALERTS = "urgent_max_alerts"
+        const val COL_URGENT_SOUND = "urgent_sound"
+        const val COL_URGENT_ALERTS = "urgent_alerts"
+        const val COL_URGENT_NEXT_AT = "urgent_next_at"
+        const val COL_URGENT_MUTED = "urgent_muted"
         const val COL_CREATED_AT = "created_at"
         const val COL_UPDATED_AT = "updated_at"
     }

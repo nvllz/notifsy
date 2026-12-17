@@ -16,10 +16,26 @@ class ReminderScheduler(
     private val context = context.applicationContext
 
     fun scheduleFire(id: String, at: LocalDateTime) {
+        scheduleExact(ReminderIntents.fire(context, id), at)
+    }
+
+    fun cancelFire(id: String) {
+        context.getSystemService(AlarmManager::class.java).cancel(ReminderIntents.fire(context, id))
+    }
+
+    fun scheduleRealert(id: String, at: LocalDateTime) {
+        scheduleExact(ReminderIntents.realert(context, id), at)
+    }
+
+    fun cancelRealert(id: String) {
+        context.getSystemService(AlarmManager::class.java)
+            .cancel(ReminderIntents.realert(context, id))
+    }
+
+    private fun scheduleExact(pending: PendingIntent, at: LocalDateTime) {
         val trigger = triggerMillis(at)
         if (trigger <= clock.millis()) return
         val manager = context.getSystemService(AlarmManager::class.java)
-        val pending = ReminderIntents.fire(context, id)
         if (Build.VERSION.SDK_INT >= 31 && !manager.canScheduleExactAlarms()) {
             set(manager, exact = false, trigger, pending)
             return
@@ -27,10 +43,6 @@ class ReminderScheduler(
         if (!set(manager, exact = true, trigger, pending)) {
             set(manager, exact = false, trigger, pending)
         }
-    }
-
-    fun cancelFire(id: String) {
-        context.getSystemService(AlarmManager::class.java).cancel(ReminderIntents.fire(context, id))
     }
 
     fun scheduleGuard(id: String) {

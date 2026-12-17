@@ -2,6 +2,7 @@ package com.nvllz.notifsy.backup
 
 import android.content.Context
 import com.nvllz.notifsy.R
+import com.nvllz.notifsy.data.RealertPreset
 import com.nvllz.notifsy.data.Reminder
 import com.nvllz.notifsy.data.ReminderDatabase
 import com.nvllz.notifsy.data.ReminderIcons
@@ -11,6 +12,7 @@ import com.nvllz.notifsy.data.RepetitionType
 import com.nvllz.notifsy.data.ScheduledAlert
 import com.nvllz.notifsy.data.SkipCodec
 import com.nvllz.notifsy.data.SkipMode
+import com.nvllz.notifsy.data.Urgency
 import com.nvllz.notifsy.ui.theme.ReminderPalette
 import com.nvllz.notifsy.util.AppPreferences
 import org.json.JSONArray
@@ -48,6 +50,12 @@ object BackupJson {
             .put("default_color", defaults.color)
             .put("default_icon", defaults.icon)
             .put("default_lowercase", defaults.lowercase)
+            .put("realert_interval_minutes", defaults.realertPreset.intervalMinutes)
+            .put("realert_max_realerts", defaults.realertPreset.maxRealerts)
+            .put(
+                "realert_sound_mode",
+                defaults.realertPreset.soundMode?.name ?: JSONObject.NULL,
+            )
             .put("backup_include_reminders", AppPreferences.backupIncludeReminders)
             .put("screen_privacy", AppPreferences.screenPrivacy)
 
@@ -128,6 +136,28 @@ object BackupJson {
                 } else {
                     null
                 },
+                realertPreset = if (
+                    settings.has("realert_interval_minutes") ||
+                    settings.has("realert_max_realerts") ||
+                    settings.has("realert_sound_mode")
+                ) {
+                    val interval = settings.optInt("realert_interval_minutes")
+                        .takeIf { it in Urgency.MIN_INTERVAL_MINUTES..Urgency.MAX_INTERVAL_MINUTES }
+                        ?: Urgency.DEFAULT_INTERVAL_MINUTES
+                    val maxRealerts = settings.optInt("realert_max_realerts")
+                        .takeIf { it in Urgency.MIN_MAX_REALERTS..Urgency.MAX_MAX_REALERTS }
+                        ?: Urgency.DEFAULT_MAX_REALERTS
+                    val sound = if (settings.has("realert_sound_mode") && !settings.isNull("realert_sound_mode")) {
+                        runCatching {
+                            ScheduledAlert.valueOf(settings.getString("realert_sound_mode"))
+                        }.getOrNull()
+                    } else {
+                        null
+                    }
+                    RealertPreset(interval, maxRealerts, sound)
+                } else {
+                    null
+                },
                 backupIncludeReminders = if (settings.has("backup_include_reminders")) {
                     settings.optBoolean("backup_include_reminders")
                 } else {
@@ -152,6 +182,7 @@ private fun Reminder.toJson(): JSONObject = JSONObject().apply {
     putNullable("date_time", dateTime)
     put("repetition", repetition?.toJson() ?: JSONObject.NULL)
     put("alert_style", alertStyle.name)
+    put("urgency", urgency?.toJson() ?: JSONObject.NULL)
     put("dismissible", dismissible)
     put("temporary", temporary)
     put("hidden", hidden)
@@ -162,6 +193,12 @@ private fun Reminder.toJson(): JSONObject = JSONObject().apply {
     putNullable("last_fired_at", lastFiredAt)
     put("created_at", createdAt.toString())
     put("updated_at", updatedAt.toString())
+}
+
+private fun Urgency.toJson(): JSONObject = JSONObject().apply {
+    put("interval_minutes", intervalMinutes)
+    put("max_realerts", maxRealerts)
+    put("sound_mode", soundMode.name)
 }
 
 private fun Repetition.toJson(): JSONObject = JSONObject().apply {
@@ -193,6 +230,9 @@ private fun JSONObject.putNullable(key: String, value: LocalDateTime?) {
 
 private fun JSONObject.toReminder(): Reminder {
     val repetition = optJSONObject("repetition")?.toRepetition()
+    val alertStyle = runCatching { ScheduledAlert.valueOf(getString("alert_style")) }
+        .getOrNull() ?: ScheduledAlert.RING_VIBRATE
+    val urgency = optJSONObject("urgency")?.toUrgency(alertStyle)
     return Reminder(
         id = getString("id"),
         title = getString("title"),
@@ -201,7 +241,7 @@ private fun JSONObject.toReminder(): Reminder {
         icon = optString("icon", ReminderIcons.DEFAULT),
         dateTime = dateTimeOrNull("date_time"),
         repetition = repetition,
-        alertStyle = ScheduledAlert.valueOf(getString("alert_style")),
+        alertStyle = alertStyle,
         dismissible = optBoolean("dismissible", false),
         temporary = repetition == null && optBoolean("temporary", false),
         hidden = optBoolean("hidden", false),
@@ -214,8 +254,38 @@ private fun JSONObject.toReminder(): Reminder {
             null
         },
         lastFiredAt = dateTimeOrNull("last_fired_at"),
+        urgency = urgency,
+        urgentAlerts = 0,
+        urgentNextAt = null,
+        urgentMuted = false,
         createdAt = LocalDateTime.parse(getString("created_at")),
         updatedAt = LocalDateTime.parse(getString("updated_at")),
+    )
+}
+
+private fun JSONObject.toUrgency(alertStyle: ScheduledAlert): Urgency {
+    val interval = optInt("interval_minutes", Urgency.DEFAULT_INTERVAL_MINUTES)
+        .coerceIn(Urgency.MIN_INTERVAL_MINUTES, Urgency.MAX_INTERVAL_MINUTES)
+    val maxRealerts = when {
+        has("max_realerts") && !isNull("max_realerts") ->
+            optInt("max_realerts").coerceIn(
+                Urgency.MIN_MAX_REALERTS,
+                Urgency.MAX_MAX_REALERTS,
+            )
+        has("max_alerts") && !isNull("max_alerts") ->
+            (optInt("max_alerts") - 1).coerceIn(
+                Urgency.MIN_MAX_REALERTS,
+                Urgency.MAX_MAX_REALERTS,
+            )
+        else -> Urgency.DEFAULT_MAX_REALERTS
+    }
+    val sound = optString("sound_mode")
+        .let { name -> runCatching { ScheduledAlert.valueOf(name) }.getOrNull() }
+        ?: alertStyle
+    return Urgency(
+        intervalMinutes = interval,
+        maxRealerts = maxRealerts,
+        soundMode = sound,
     )
 }
 

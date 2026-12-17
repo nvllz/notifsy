@@ -149,6 +149,32 @@
     <string name="badge_dismissible">Dismissible</string>
     <string name="badge_hidden">Hidden</string>
 
+    <!-- Screen: Re-alert -->
+    <string name="urgent_title">Re-alert</string>
+    <string name="urgent_off">Off</string>
+    <string name="urgent_summary_format">%1$s · %2$s · %3$s</string>
+    <string name="realert_follow_style">Follow reminder\'s style</string>
+    <string name="realert_follow_style_summary">Use the reminder\'s alert style.</string>
+    <string name="realert_settings_description">Re-alert settings</string>
+    <plurals name="urgent_every_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d mins</item>
+    </plurals>
+    <plurals name="urgent_every_hours">
+        <item quantity="one">%1$d hr</item>
+        <item quantity="other">%1$d hrs</item>
+    </plurals>
+    <plurals name="urgent_max_realerts">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <plurals name="urgent_realert_limit">
+        <item quantity="one">Re-alert once</item>
+        <item quantity="other">Re-alert up to %1$d times</item>
+    </plurals>
+    <string name="urgent_interval_invalid">Enter a time between 5 minutes and 24 hours.</string>
+    <string name="urgent_screen_info">Sends a follow-up notification at each interval, up to your re-alert limit, until you mark the reminder done, snooze it, or mute it. The notification stays until you act.</string>
+
     <!-- Screen: Repeat -->
     <string name="repeat_screen_title">Repeat</string>
     <string name="repeat_every">Every</string>
@@ -432,6 +458,7 @@
     <string name="snooze_custom_placeholder">45m, 1h30m</string>
     <string name="snooze_custom_invalid">Enter a duration from 1 minute to 24 hours.</string>
     <string name="setting_default_alert_style">Default alert style</string>
+    <string name="setting_default_realert">Re-alerting preset</string>
     <string name="setting_default_dismissible">Non-dismissible by default</string>
     <string name="setting_default_dismissible_summary">Prevent swiping the notification away until it is marked as done.</string>
     <string name="setting_default_color">Default color</string>
@@ -528,6 +555,8 @@
 
     <!-- Notifications -->
     <string name="notification_action_snooze">Snooze</string>
+    <string name="notification_action_mute">Mute</string>
+    <string name="notification_alerts_muted">Alerts muted</string>
     <string name="channel_group_scheduled">Scheduled reminders</string>
     <string name="channel_immediate">Immediate notifications</string>
     <string name="channel_scheduled_ring_vibrate">Scheduled · ring and vibrate</string>

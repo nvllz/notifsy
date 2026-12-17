@@ -49,12 +49,15 @@ class NotificationHelper(context: Context) {
         return channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    private fun channelIdOf(reminder: Reminder): String =
-        if (reminder.dateTime == null) {
+    private fun channelIdOf(reminder: Reminder): String {
+        val urgency = reminder.urgency
+        if (urgency != null) return NotificationChannels.channelId(urgency.soundMode)
+        return if (reminder.dateTime == null) {
             NotificationChannels.IMMEDIATE
         } else {
             NotificationChannels.channelId(reminder.alertStyle)
         }
+    }
 
     private fun build(reminder: Reminder, silent: Boolean): Notification {
         val channelId = channelIdOf(reminder)
@@ -90,6 +93,13 @@ class NotificationHelper(context: Context) {
                     ReminderIntents.snooze(context, reminder.id)
                 },
             )
+        if (reminder.urgency != null && reminder.urgentNextAt != null) {
+            builder.addAction(
+                R.drawable.ic_sound_silent,
+                context.getString(R.string.notification_action_mute),
+                ReminderIntents.mute(context, reminder.id),
+            )
+        }
         if (reminder.dateTime != null && dueAt != null) {
             builder.setWhen(dueAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
         } else {

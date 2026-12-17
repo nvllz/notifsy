@@ -31,6 +31,15 @@ class ActionReceiver : BroadcastReceiver() {
                             ).show()
                         }
                     }
+                    ReminderIntents.ACTION_MUTE -> {
+                        if (app.repository.mute(id)) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.notification_alerts_muted),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }
                     ReminderIntents.ACTION_DISMISSED -> app.repository.dismissed(id)
                 }
             } finally {

@@ -19,6 +19,10 @@ data class Reminder(
     val snoozedUntil: LocalDateTime?,
     val snoozeMinutes: Int?,
     val lastFiredAt: LocalDateTime?,
+    val urgency: Urgency? = null,
+    val urgentAlerts: Int = 0,
+    val urgentNextAt: LocalDateTime? = null,
+    val urgentMuted: Boolean = false,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime,
 ) {

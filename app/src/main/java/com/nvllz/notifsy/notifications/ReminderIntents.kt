@@ -9,8 +9,10 @@ import com.nvllz.notifsy.snooze.SnoozeActivity
 object ReminderIntents {
     const val ACTION_FIRE = "com.nvllz.notifsy.ACTION_FIRE"
     const val ACTION_GUARD = "com.nvllz.notifsy.ACTION_GUARD"
+    const val ACTION_REALERT = "com.nvllz.notifsy.ACTION_REALERT"
     const val ACTION_DONE = "done"
     const val ACTION_SNOOZE = "snooze"
+    const val ACTION_MUTE = "mute"
     const val ACTION_DISMISSED = "com.nvllz.notifsy.ACTION_DISMISSED"
     const val ACTION_OPEN = "com.nvllz.notifsy.ACTION_OPEN"
 
@@ -37,9 +39,21 @@ object ReminderIntents {
             flags(),
         )
 
+    fun realert(context: Context, id: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            id.hashCode(),
+            Intent(context, AlarmReceiver::class.java)
+                .setAction(ACTION_REALERT)
+                .putExtra(EXTRA_ID, id),
+            flags(),
+        )
+
     fun done(context: Context, id: String): PendingIntent = action(context, id, ACTION_DONE)
 
     fun snooze(context: Context, id: String): PendingIntent = action(context, id, ACTION_SNOOZE)
+
+    fun mute(context: Context, id: String): PendingIntent = action(context, id, ACTION_MUTE)
 
     fun snoozeAsk(context: Context, id: String): PendingIntent =
         PendingIntent.getActivity(
