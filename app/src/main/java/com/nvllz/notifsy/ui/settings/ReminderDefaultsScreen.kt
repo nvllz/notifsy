@@ -152,7 +152,7 @@ fun ReminderDefaultsScreen(onBack: () -> Unit) {
                     SwitchSetting(
                         title = stringResource(R.string.setting_default_dismissible),
                         summary = stringResource(R.string.setting_default_dismissible_summary),
-                        icon = R.drawable.ic_dismiss,
+                        icon = if (storedDismissible) R.drawable.ic_pinned_off else R.drawable.ic_pinned,
                         checked = !storedDismissible,
                         onCheckedChange = { value ->
                             scope.launch { AppPreferences.setDefaultDismissible(!value) }

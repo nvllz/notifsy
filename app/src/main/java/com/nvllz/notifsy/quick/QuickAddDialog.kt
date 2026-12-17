@@ -292,7 +292,7 @@ fun QuickAddDialog(
                         ) {
                             QuickTogglePill(
                                 label = stringResource(R.string.setting_dismissible),
-                                icon = R.drawable.ic_dismiss,
+                                icon = R.drawable.ic_pinned,
                                 checked = !draft.dismissible,
                                 onCheckedChange = { draft = draft.copy(dismissible = !it) },
                                 modifier = Modifier.weight(1f),

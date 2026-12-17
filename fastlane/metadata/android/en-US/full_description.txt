@@ -1,6 +1,6 @@
 Notifsy is a quiet, private reminder app for the things you actually need to remember.
 
-You control the repeat pattern: every few days, every other Thursday, the last Sunday of the month, on the 1st and 10th day each April, or just once. Important entries won't disappear until you mark them as done (or swipe notification away when non-dismissible set to off). And no reboot will change this, as reliability it the core of this app.
+You control the repeat pattern: every few days, every other Thursday, the last Sunday of the month, on the 1st and 10th day each April, or just once. Important entries won't disappear until you mark them as done (or swipe notification away when pinned is set to off). And no reboot will change this, as reliability it the core of this app.
 
  Features:
  - simple division for immediate, scheduled or repeating reminders [Noterly way]

@@ -508,7 +508,7 @@ fun ReminderEditor(
                             checked = !draft.dismissible,
                             onCheckedChange = { draft = draft.copy(dismissible = !it) },
                             summary = stringResource(R.string.dismissible_summary),
-                            icon = R.drawable.ic_dismiss,
+                            icon = R.drawable.ic_pinned,
                         )
                         SettingDivider()
                         SwitchSetting(

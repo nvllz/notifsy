@@ -137,7 +137,7 @@
     <string name="time_duration_placeholder">1m30s, 2h, 3h20m</string>
     <string name="time_duration_invalid">Use a format like 1m30s or 2h.</string>
     <string name="setting_temporary">Temporary</string>
-    <string name="setting_dismissible">Non-dismissible</string>
+    <string name="setting_dismissible">Pinned</string>
     <string name="temporary_summary">Delete the reminder once marked as done or archived.</string>
     <string name="dismissible_summary">Prevent swiping the reminder away from the notification area.</string>
 
@@ -459,7 +459,7 @@
     <string name="snooze_custom_invalid">Enter a duration from 1 minute to 24 hours.</string>
     <string name="setting_default_alert_style">Default alert style</string>
     <string name="setting_default_realert">Re-alerting preset</string>
-    <string name="setting_default_dismissible">Non-dismissible by default</string>
+    <string name="setting_default_dismissible">Pinned by default</string>
     <string name="setting_default_dismissible_summary">Prevent swiping the notification away until it is marked as done.</string>
     <string name="setting_default_color">Default color</string>
     <string name="setting_default_icon">Default icon</string>

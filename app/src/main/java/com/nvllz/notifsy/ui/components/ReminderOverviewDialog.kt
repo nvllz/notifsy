@@ -372,7 +372,7 @@ fun ReminderOverviewDialog(
                         value = stringResource(alertLabel),
                     )
                     OverviewValue(
-                        icon = R.drawable.ic_dismiss,
+                        icon = if (reminder.dismissible) R.drawable.ic_dismiss else R.drawable.ic_pinned,
                         value = stringResource(
                             if (reminder.dismissible) R.string.badge_dismissible
                             else R.string.setting_dismissible,
