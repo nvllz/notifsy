@@ -38,12 +38,14 @@ import com.nvllz.notifsy.data.ScheduledAlert
 import com.nvllz.notifsy.ui.components.ChoiceDialog
 import com.nvllz.notifsy.ui.components.DefaultColorDialog
 import com.nvllz.notifsy.ui.components.IconDialog
+import com.nvllz.notifsy.ui.components.RealertPresetDialog
 import com.nvllz.notifsy.ui.components.ScreenHeader
 import com.nvllz.notifsy.ui.components.SettingDivider
 import com.nvllz.notifsy.ui.components.SettingGroup
 import com.nvllz.notifsy.ui.components.SettingRow
 import com.nvllz.notifsy.ui.components.SnoozeDialog
 import com.nvllz.notifsy.ui.components.SwitchSetting
+import com.nvllz.notifsy.ui.components.realertPresetSummary
 import com.nvllz.notifsy.util.AppPreferences
 import com.nvllz.notifsy.util.DateTimeText
 import kotlinx.coroutines.launch
@@ -71,6 +73,8 @@ fun ReminderDefaultsScreen(onBack: () -> Unit) {
         .collectAsStateWithLifecycle(initialValue = initialDefaults.icon)
     val storedLowercase by remember { AppPreferences.defaultLowercaseFlow() }
         .collectAsStateWithLifecycle(initialValue = initialDefaults.lowercase)
+    val storedRealertPreset by remember { AppPreferences.realertPresetFlow() }
+        .collectAsStateWithLifecycle(initialValue = initialDefaults.realertPreset)
 
     val alertStyleOptions = listOf(
         ScheduledAlert.RING_VIBRATE to stringResource(R.string.alert_ring_vibrate),
@@ -81,6 +85,7 @@ fun ReminderDefaultsScreen(onBack: () -> Unit) {
 
     var showSnooze by remember { mutableStateOf(false) }
     var showAlertStyle by remember { mutableStateOf(false) }
+    var showRealertPreset by remember { mutableStateOf(false) }
     var showDefaultColor by remember { mutableStateOf(false) }
     var showDefaultIcon by remember { mutableStateOf(false) }
 
@@ -155,6 +160,13 @@ fun ReminderDefaultsScreen(onBack: () -> Unit) {
                     )
                     SettingDivider()
                     SettingRow(
+                        title = stringResource(R.string.setting_default_realert),
+                        summary = realertPresetSummary(context, storedRealertPreset),
+                        icon = R.drawable.ic_badge_exclamation,
+                        onClick = { showRealertPreset = true },
+                    )
+                    SettingDivider()
+                    SettingRow(
                         title = stringResource(R.string.setting_default_alert_style),
                         summary = alertStyleSummary,
                         icon = storedAlertStyle.iconRes,
@@ -196,6 +208,17 @@ fun ReminderDefaultsScreen(onBack: () -> Unit) {
                 scope.launch { AppPreferences.setDefaultAlertStyle(value) }
             },
             onDismiss = { showAlertStyle = false },
+        )
+    }
+
+    if (showRealertPreset) {
+        RealertPresetDialog(
+            initial = storedRealertPreset,
+            onDone = { value ->
+                showRealertPreset = false
+                scope.launch { AppPreferences.setRealertPreset(value) }
+            },
+            onBack = { showRealertPreset = false },
         )
     }
 
