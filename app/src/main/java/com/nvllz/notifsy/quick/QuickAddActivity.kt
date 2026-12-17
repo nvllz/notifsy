@@ -2,6 +2,7 @@ package com.nvllz.notifsy.quick
 
 import android.Manifest
 import android.app.AlarmManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -37,14 +38,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+fun quickAddIntent(context: Context): Intent =
+    Intent(context, QuickAddActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
 class QuickAddActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (AppPreferences.screenPrivacy) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
-        setShowWhenLocked(true)
-        setTurnScreenOn(true)
+        val allowOnLockScreen = AppPreferences.quickAllowLockedScreen
+        setShowWhenLocked(allowOnLockScreen)
+        setTurnScreenOn(allowOnLockScreen)
         enableEdgeToEdge()
         WindowInsetsControllerCompat(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
@@ -103,7 +108,7 @@ class QuickAddActivity : ComponentActivity() {
         startActivity(
             Intent(this, MainActivity::class.java)
                 .setAction(MainActivity.ACTION_CREATE_WITH_DRAFT)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
         finish()
     }

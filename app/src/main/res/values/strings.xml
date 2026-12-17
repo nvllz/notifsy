@@ -471,6 +471,28 @@
     <string name="setting_backup_include">System backup</string>
     <string name="setting_backup_include_summary">Include all reminders in the Android\'s system backup.</string>
 
+    <!-- Screen: Settings - quick reminder -->
+    <string name="setting_quick_reminder">Quick reminder</string>
+    <string name="setting_quick_reminder_summary">Choose what the Quick Settings tile dialog shows.</string>
+    <string name="quick_settings_info">These options only change the compact quick reminder dialog opened from the Quick Settings tile or the preview button.</string>
+    <string name="quick_preview_description">Preview quick reminder</string>
+    <string name="setting_quick_body">Body field</string>
+    <string name="quick_body_always_visible">Always visible</string>
+    <string name="quick_body_show_on_tap">Show on tap</string>
+    <string name="quick_option_hidden">Hidden</string>
+    <string name="quick_body_always_visible_desc">Show the body field right under the title.</string>
+    <string name="quick_body_show_on_tap_desc">Add a button next to the title to reveal the body field.</string>
+    <string name="quick_body_hidden_desc">Leave the body field out of the quick reminder dialog.</string>
+    <string name="setting_quick_show_color_icon">Show Color and Icon row</string>
+    <string name="setting_quick_show_schedule">Show schedule switch</string>
+    <string name="setting_quick_show_schedule_summary">Show the Schedule switch with date, time, and alert style. When off, quick reminders notify immediately.</string>
+    <string name="setting_quick_show_realert">Show re-alert option</string>
+    <string name="setting_quick_show_realert_summary">Add a Re-alert switch to the quick dialog. Its settings start from your re-alerting preset.</string>
+    <string name="setting_quick_show_snooze">Show snooze option</string>
+    <string name="setting_quick_show_snooze_summary">Add a Snooze duration row to the quick dialog so you can choose how long Snooze waits for that reminder.</string>
+    <string name="setting_quick_allow_locked">Allow on lock screen</string>
+    <string name="setting_quick_allow_locked_summary">Open the quick reminder dialog over the lock screen without unlocking. Anyone holding the device can then add reminders.</string>
+
     <!-- Screen: Settings - system -->
     <string name="section_app_data">App data</string>
     <string name="section_system">System settings</string>

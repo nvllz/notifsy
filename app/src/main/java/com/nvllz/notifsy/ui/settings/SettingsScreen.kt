@@ -102,6 +102,7 @@ fun SettingsScreen(
                 onBack = onBack,
                 onOpenBackup = { page = SettingsPage.Backup },
                 onOpenReminderDefaults = { page = SettingsPage.ReminderDefaults },
+                onOpenQuickReminder = { page = SettingsPage.QuickReminder },
                 scrollState = scrollState,
             )
             SettingsPage.Backup -> BackupSettingsScreen(
@@ -109,6 +110,9 @@ fun SettingsScreen(
                 onBack = { page = SettingsPage.Root },
             )
             SettingsPage.ReminderDefaults -> ReminderDefaultsScreen(
+                onBack = { page = SettingsPage.Root },
+            )
+            SettingsPage.QuickReminder -> QuickReminderSettingsScreen(
                 onBack = { page = SettingsPage.Root },
             )
         }
@@ -119,6 +123,7 @@ private enum class SettingsPage {
     Root,
     Backup,
     ReminderDefaults,
+    QuickReminder,
 }
 
 @Composable
@@ -127,6 +132,7 @@ private fun SettingsContent(
     onBack: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenReminderDefaults: () -> Unit,
+    onOpenQuickReminder: () -> Unit,
     scrollState: ScrollState,
 ) {
     val context = LocalContext.current
@@ -219,6 +225,13 @@ private fun SettingsContent(
                         title = stringResource(R.string.setting_reminder_defaults),
                         icon = R.drawable.ic_settings,
                         onClick = onOpenReminderDefaults,
+                    )
+                    SettingDivider()
+                    SettingRow(
+                        title = stringResource(R.string.setting_quick_reminder),
+                        summary = stringResource(R.string.setting_quick_reminder_summary),
+                        icon = R.drawable.ic_notification,
+                        onClick = onOpenQuickReminder,
                     )
                 }
 

@@ -100,6 +100,7 @@ fun NotifsyApp(
     }
     var createDraft by remember { mutableStateOf<ReminderDraft?>(initialRequest?.initialDraft) }
     var createToken by rememberSaveable { mutableStateOf(0) }
+    var screenJump by remember { mutableStateOf(0) }
     val homeScroll = rememberLazyListState()
     val searchScroll = rememberLazyListState()
     var homeFabShown by remember { mutableStateOf(true) }
@@ -172,6 +173,7 @@ fun NotifsyApp(
         createTitle = request.initialTitle.orEmpty()
         createDraft = request.initialDraft
         createToken += 1
+        screenJump += 1
         screen = Screen.Create
         onCreateRequestConsumed()
     }
@@ -257,23 +259,24 @@ fun NotifsyApp(
 
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalToast provides toast) {
-            AnimatedContent(
-                targetState = screen,
-                transitionSpec = {
-                    val direction = if (targetState.depth >= initialState.depth) 1 else -1
-                    ContentTransform(
-                        targetContentEnter = slideInHorizontally(
-                            tween(250, easing = LinearOutSlowInEasing),
-                        ) { direction * it } + fadeIn(tween(140)),
-                        initialContentExit = slideOutHorizontally(
-                            tween(250, easing = FastOutLinearInEasing),
-                        ) { -direction * it } + fadeOut(tween(180)),
-                        sizeTransform = null,
-                    )
-                },
-                label = "screen",
-                modifier = Modifier.fillMaxSize(),
-            ) { target ->
+            key(screenJump) {
+                AnimatedContent(
+                    targetState = screen,
+                    transitionSpec = {
+                        val direction = if (targetState.depth >= initialState.depth) 1 else -1
+                        ContentTransform(
+                            targetContentEnter = slideInHorizontally(
+                                tween(250, easing = LinearOutSlowInEasing),
+                            ) { direction * it } + fadeIn(tween(140)),
+                            initialContentExit = slideOutHorizontally(
+                                tween(250, easing = FastOutLinearInEasing),
+                            ) { -direction * it } + fadeOut(tween(180)),
+                            sizeTransform = null,
+                        )
+                    },
+                    label = "screen",
+                    modifier = Modifier.fillMaxSize(),
+                ) { target ->
                 when (target) {
                     Screen.Home -> HomeScreen(
                         reminders = active,
@@ -545,6 +548,7 @@ fun NotifsyApp(
                             screen = Screen.Create
                         },
                     )
+                }
                 }
             }
         }

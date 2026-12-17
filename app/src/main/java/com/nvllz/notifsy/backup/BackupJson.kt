@@ -15,6 +15,7 @@ import com.nvllz.notifsy.data.SkipMode
 import com.nvllz.notifsy.data.Urgency
 import com.nvllz.notifsy.ui.theme.ReminderPalette
 import com.nvllz.notifsy.util.AppPreferences
+import com.nvllz.notifsy.util.QuickBodyMode
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.DayOfWeek
@@ -58,6 +59,12 @@ object BackupJson {
             )
             .put("backup_include_reminders", AppPreferences.backupIncludeReminders)
             .put("screen_privacy", AppPreferences.screenPrivacy)
+            .put("quick_body_mode", AppPreferences.quickBodyMode.name)
+            .put("quick_show_color_icon", AppPreferences.quickShowColorIcon)
+            .put("quick_show_realert", AppPreferences.quickShowRealert)
+            .put("quick_show_snooze", AppPreferences.quickShowSnooze)
+            .put("quick_allow_locked_screen", AppPreferences.quickAllowLockedScreen)
+            .put("quick_show_schedule", AppPreferences.quickShowSchedule)
 
         val reminderArray = JSONArray()
         reminders.forEach { reminderArray.put(it.toJson()) }
@@ -165,6 +172,34 @@ object BackupJson {
                 },
                 screenPrivacy = if (settings.has("screen_privacy")) {
                     settings.optBoolean("screen_privacy")
+                } else {
+                    null
+                },
+                quickBodyMode = runCatching {
+                    QuickBodyMode.valueOf(settings.optString("quick_body_mode"))
+                }.getOrNull(),
+                quickShowColorIcon = if (settings.has("quick_show_color_icon")) {
+                    settings.optBoolean("quick_show_color_icon")
+                } else {
+                    null
+                },
+                quickShowRealert = if (settings.has("quick_show_realert")) {
+                    settings.optBoolean("quick_show_realert")
+                } else {
+                    null
+                },
+                quickShowSnooze = if (settings.has("quick_show_snooze")) {
+                    settings.optBoolean("quick_show_snooze")
+                } else {
+                    null
+                },
+                quickAllowLockedScreen = if (settings.has("quick_allow_locked_screen")) {
+                    settings.optBoolean("quick_allow_locked_screen")
+                } else {
+                    null
+                },
+                quickShowSchedule = if (settings.has("quick_show_schedule")) {
+                    settings.optBoolean("quick_show_schedule")
                 } else {
                     null
                 },

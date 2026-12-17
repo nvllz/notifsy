@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import com.nvllz.notifsy.R
 import com.nvllz.notifsy.data.ReminderIcons
 import com.nvllz.notifsy.data.ScheduledAlert
+import com.nvllz.notifsy.data.Urgency
 import com.nvllz.notifsy.ui.components.ColorDialog
 import com.nvllz.notifsy.ui.components.DateTimePickerDialog
 import com.nvllz.notifsy.ui.components.EditorTextLink
@@ -77,18 +78,24 @@ import com.nvllz.notifsy.ui.components.IconDialog
 import com.nvllz.notifsy.ui.components.PillSelector
 import com.nvllz.notifsy.ui.components.PrimaryButton
 import com.nvllz.notifsy.ui.components.SecondaryButton
+import com.nvllz.notifsy.ui.components.SettingDivider
 import com.nvllz.notifsy.ui.components.SettingGroup
 import com.nvllz.notifsy.ui.components.SettingRow
+import com.nvllz.notifsy.ui.components.SnoozeDialog
 import com.nvllz.notifsy.ui.components.SwitchSetting
 import com.nvllz.notifsy.ui.components.TimePickerDialog
+import com.nvllz.notifsy.ui.components.UrgentScreen
 import com.nvllz.notifsy.ui.components.rememberIs24HourFormat
 import com.nvllz.notifsy.ui.components.rememberLastNonNull
+import com.nvllz.notifsy.ui.components.urgentSummary
 import com.nvllz.notifsy.ui.edit.ReminderDraft
 import com.nvllz.notifsy.ui.edit.ReminderDraftSaver
+import com.nvllz.notifsy.ui.edit.UrgencySaver
 import com.nvllz.notifsy.ui.theme.NotifsyTheme
 import com.nvllz.notifsy.ui.theme.ReminderPalette
 import com.nvllz.notifsy.util.AppPreferences
 import com.nvllz.notifsy.util.DateTimeText
+import com.nvllz.notifsy.util.QuickBodyMode
 import com.nvllz.notifsy.util.SystemZoneClock
 import java.time.Clock
 import java.time.DayOfWeek
@@ -105,6 +112,11 @@ fun QuickAddDialog(
 ) {
     val context = LocalContext.current
     val defaults = remember { AppPreferences.newReminderDefaults() }
+    val bodyMode = remember { AppPreferences.quickBodyMode }
+    val showColorIcon = remember { AppPreferences.quickShowColorIcon }
+    val showRealert = remember { AppPreferences.quickShowRealert }
+    val showSnoozeOption = remember { AppPreferences.quickShowSnooze }
+    val showScheduleSwitch = remember { AppPreferences.quickShowSchedule }
     val firstDayOfWeek = remember { AppPreferences.firstDayOfWeek.toDayOfWeek() }
     val datePattern = remember { AppPreferences.dateFormat }
     val is24Hour = rememberIs24HourFormat()
@@ -128,12 +140,40 @@ fun QuickAddDialog(
     var showIcon by remember { mutableStateOf(false) }
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
+    var showSnooze by remember { mutableStateOf(false) }
+    var showUrgent by remember { mutableStateOf(false) }
     var showBody by rememberSaveable { mutableStateOf(seed.body.isNotBlank()) }
+    var urgentSeed by rememberSaveable(stateSaver = UrgencySaver) {
+        mutableStateOf(seed.urgency ?: Urgency())
+    }
+    var urgentSeedSet by rememberSaveable { mutableStateOf(seed.urgency != null) }
     val titleFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val ink = MaterialTheme.colorScheme.onSurface
     val scheduled = draft.isScheduled
+    val bodyVisible = when (bodyMode) {
+        QuickBodyMode.ALWAYS_VISIBLE -> true
+        QuickBodyMode.COLLAPSIBLE -> showBody
+        QuickBodyMode.HIDDEN -> false
+    }
+    val effectiveDraft = draft.copy(
+        body = if (bodyMode == QuickBodyMode.HIDDEN) "" else draft.body,
+        date = if (showScheduleSwitch) draft.date else null,
+        time = if (showScheduleSwitch) draft.time else null,
+        urgency = if (showRealert) draft.urgency else null,
+    )
+    val urgencySummary = draft.urgency?.let { urgentSummary(context, it) }
+    fun realertSeed(): Urgency = if (urgentSeedSet) {
+        urgentSeed
+    } else {
+        Urgency(
+            intervalMinutes = defaults.realertPreset.intervalMinutes,
+            maxRealerts = defaults.realertPreset.maxRealerts,
+            soundMode = defaults.realertPreset.soundMode
+                ?: if (effectiveDraft.isScheduled) draft.alertStyle else ScheduledAlert.SILENT,
+        )
+    }
     val shownDate = rememberLastNonNull(draft.date)
     val shownTime = rememberLastNonNull(draft.time)
     val today = LocalDate.now(clock)
@@ -143,7 +183,7 @@ fun QuickAddDialog(
     val timeSummary = remember(shownTime, is24Hour) {
         shownTime?.let { DateTimeText.time(context, it) }
     }
-    val canSave = draft.title.isNotBlank() && draft.hasCompleteSchedule
+    val canSave = effectiveDraft.title.isNotBlank() && effectiveDraft.hasCompleteSchedule
     val ringLabel = stringResource(R.string.alert_ring_vibrate)
     val vibrateLabel = stringResource(R.string.alert_vibrate_only)
     val silentLabel = stringResource(R.string.alert_silent)
@@ -197,6 +237,11 @@ fun QuickAddDialog(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                     )
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        val titleModifier = if (bodyMode == QuickBodyMode.COLLAPSIBLE) {
+                            Modifier.weight(1f)
+                        } else {
+                            Modifier.fillMaxWidth()
+                        }
                         FormTextField(
                             value = draft.title,
                             onValueChange = { draft = draft.copy(title = it) },
@@ -204,87 +249,93 @@ fun QuickAddDialog(
                             keyboardOptions = KeyboardOptions(
                                 capitalization = inputCapitalization,
                             ),
-                            modifier = Modifier.weight(1f).focusRequester(titleFocus),
+                            modifier = titleModifier.focusRequester(titleFocus),
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            Modifier.padding(top = 7.dp).size(42.dp)
-                                .clip(CircleShape)
-                                .background(ink.copy(alpha = 0.04f))
-                                .border(1.dp, ink.copy(alpha = 0.1f), CircleShape)
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = bodyToggle,
-                                    onClick = {
-                                        if (showBody) hideInput()
-                                        showBody = !showBody
-                                    },
+                        if (bodyMode == QuickBodyMode.COLLAPSIBLE) {
+                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                Modifier.padding(top = 7.dp).size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(ink.copy(alpha = 0.04f))
+                                    .border(1.dp, ink.copy(alpha = 0.1f), CircleShape)
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = bodyToggle,
+                                        onClick = {
+                                            if (showBody) hideInput()
+                                            showBody = !showBody
+                                        },
+                                    )
+                                    .semantics { contentDescription = bodyToggle },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_chevron_down),
+                                    contentDescription = null,
+                                    tint = ink.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(18.dp)
+                                        .rotate(if (showBody) 180f else 0f),
                                 )
-                                .semantics { contentDescription = bodyToggle },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.ic_chevron_down),
-                                contentDescription = null,
-                                tint = ink.copy(alpha = 0.6f),
-                                modifier = Modifier.size(18.dp)
-                                    .rotate(if (showBody) 180f else 0f),
-                            )
+                            }
                         }
                     }
-                    AnimatedVisibility(
-                        visible = showBody,
-                        enter = expandVertically(tween(200, easing = FastOutSlowInEasing)) +
-                            fadeIn(tween(150)),
-                        exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
-                    ) {
-                        Column {
-                            Spacer(Modifier.height(8.dp))
-                            FormTextField(
-                                value = draft.body,
-                                onValueChange = { draft = draft.copy(body = it) },
-                                placeholder = stringResource(R.string.field_body),
-                                singleLine = false,
-                                minLines = 1,
-                                keyboardOptions = KeyboardOptions(
-                                    capitalization = inputCapitalization,
-                                ),
-                            )
+                    if (bodyMode != QuickBodyMode.HIDDEN) {
+                        AnimatedVisibility(
+                            visible = bodyVisible,
+                            enter = expandVertically(tween(200, easing = FastOutSlowInEasing)) +
+                                fadeIn(tween(150)),
+                            exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+                        ) {
+                            Column {
+                                Spacer(Modifier.height(8.dp))
+                                FormTextField(
+                                    value = draft.body,
+                                    onValueChange = { draft = draft.copy(body = it) },
+                                    placeholder = stringResource(R.string.field_body),
+                                    singleLine = false,
+                                    minLines = 1,
+                                    keyboardOptions = KeyboardOptions(
+                                        capitalization = inputCapitalization,
+                                    ),
+                                )
+                            }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    SettingGroup {
-                        Row(Modifier.fillMaxWidth()) {
-                            SettingRow(
-                                title = stringResource(R.string.field_color),
-                                onClick = {
-                                    hideInput()
-                                    showColor = true
-                                },
-                                modifier = Modifier.weight(1f),
-                                centerContent = true,
-                                verticalPadding = 6.dp,
-                                leading = {
-                                    Spacer(
-                                        Modifier.size(24.dp).clip(CircleShape)
-                                            .background(Color(draft.color)),
-                                    )
-                                },
-                            )
-                            SettingRow(
-                                title = stringResource(R.string.field_icon),
-                                icon = ReminderIcons.iconOf(draft.icon),
-                                onClick = {
-                                    hideInput()
-                                    showIcon = true
-                                },
-                                modifier = Modifier.weight(1f),
-                                centerContent = true,
-                                verticalPadding = 6.dp,
-                            )
+                    if (showColorIcon) {
+                        SettingGroup {
+                            Row(Modifier.fillMaxWidth()) {
+                                SettingRow(
+                                    title = stringResource(R.string.field_color),
+                                    onClick = {
+                                        hideInput()
+                                        showColor = true
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    centerContent = true,
+                                    verticalPadding = 6.dp,
+                                    leading = {
+                                        Spacer(
+                                            Modifier.size(24.dp).clip(CircleShape)
+                                                .background(Color(draft.color)),
+                                        )
+                                    },
+                                )
+                                SettingRow(
+                                    title = stringResource(R.string.field_icon),
+                                    icon = ReminderIcons.iconOf(draft.icon),
+                                    onClick = {
+                                        hideInput()
+                                        showIcon = true
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    centerContent = true,
+                                    verticalPadding = 6.dp,
+                                )
+                            }
                         }
+                        Spacer(Modifier.height(8.dp))
                     }
-                    Spacer(Modifier.height(8.dp))
                     SettingGroup {
                         Row(
                             Modifier.fillMaxWidth().padding(4.dp),
@@ -307,80 +358,134 @@ fun QuickAddDialog(
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    SettingGroup {
-                        SwitchSetting(
-                            title = stringResource(R.string.setting_schedule),
-                            checked = scheduled,
-                            onCheckedChange = { checked ->
-                                draft = if (checked) {
-                                    val next = ReminderDraft.defaultSchedule(
-                                        LocalDateTime.now(clock),
-                                    )
-                                    draft.copy(
-                                        date = next.toLocalDate(),
-                                        time = next.toLocalTime(),
-                                    )
-                                } else {
-                                    draft.copy(date = null, time = null)
-                                }
-                            },
-                            icon = R.drawable.ic_calendar,
-                            verticalPadding = if (scheduled) 13.dp else 9.dp,
-                        )
-                        AnimatedVisibility(
-                            visible = scheduled,
-                            enter = expandVertically(tween(200, easing = FastOutSlowInEasing)) +
-                                fadeIn(tween(150)),
-                            exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
-                        ) {
-                            Column {
-                                Row(Modifier.fillMaxWidth()) {
-                                    SettingRow(
-                                        title = stringResource(R.string.setting_date),
-                                        summary = dateSummary,
-                                        summaryFontSize = 12.sp,
-                                        summaryTopPadding = 0.dp,
-                                        icon = R.drawable.ic_calendar_event,
-                                        onClick = { showDate = true },
-                                        modifier = Modifier.weight(1f),
-                                        centerContent = true,
-                                        verticalPadding = 6.dp,
-                                    )
-                                    SettingRow(
-                                        title = stringResource(R.string.setting_time),
-                                        summary = timeSummary,
-                                        summaryFontSize = 12.sp,
-                                        summaryTopPadding = 0.dp,
-                                        icon = R.drawable.ic_clock,
-                                        onClick = { showTime = true },
-                                        modifier = Modifier.weight(1f),
-                                        centerContent = true,
-                                        verticalPadding = 6.dp,
-                                    )
-                                }
-                                PillSelector(
-                                    options = alertOptions,
-                                    selected = draft.alertStyle,
-                                    onSelect = { style -> draft = draft.copy(alertStyle = style) },
-                                    iconOf = { style -> style.iconRes },
-                                    chipPadding = PaddingValues(horizontal = 28.dp, vertical = 7.dp),
-                                    modifier = Modifier.padding(
-                                        start = 20.dp,
-                                        top = 13.dp,
-                                        end = 20.dp,
-                                        bottom = 10.dp,
+                    if (showRealert || showSnoozeOption) {
+                        SettingGroup {
+                            if (showRealert) {
+                                SwitchSetting(
+                                    title = stringResource(R.string.urgent_title),
+                                    checked = draft.urgency != null,
+                                    onCheckedChange = { checked ->
+                                        if (checked) {
+                                            val seedUrgency = realertSeed()
+                                            urgentSeed = seedUrgency
+                                            urgentSeedSet = true
+                                            draft = draft.copy(urgency = seedUrgency)
+                                        } else {
+                                            draft.urgency?.let {
+                                                urgentSeed = it
+                                                urgentSeedSet = true
+                                            }
+                                            draft = draft.copy(urgency = null)
+                                        }
+                                    },
+                                    summary = urgencySummary
+                                        ?: stringResource(R.string.urgent_off),
+                                    icon = R.drawable.ic_badge_exclamation,
+                                    onSettingsClick = {
+                                        hideInput()
+                                        showUrgent = true
+                                    },
+                                    settingsContentDescription = stringResource(
+                                        R.string.realert_settings_description,
                                     ),
+                                    animateSummary = true,
+                                )
+                            }
+                            if (showRealert && showSnoozeOption) {
+                                SettingDivider()
+                            }
+                            if (showSnoozeOption) {
+                                SettingRow(
+                                    title = stringResource(R.string.setting_snooze_duration),
+                                    summary = draft.snoozeMinutes?.let {
+                                        DateTimeText.snoozeDuration(context, it)
+                                    } ?: stringResource(R.string.snooze_ask_each_time),
+                                    icon = R.drawable.ic_hourglass,
+                                    onClick = {
+                                        hideInput()
+                                        showSnooze = true
+                                    },
                                 )
                             }
                         }
+                        Spacer(Modifier.height(8.dp))
                     }
-                    Spacer(Modifier.height(4.dp))
+                    if (showScheduleSwitch) {
+                        SettingGroup {
+                            SwitchSetting(
+                                title = stringResource(R.string.setting_schedule),
+                                checked = scheduled,
+                                onCheckedChange = { checked ->
+                                    draft = if (checked) {
+                                        val next = ReminderDraft.defaultSchedule(
+                                            LocalDateTime.now(clock),
+                                        )
+                                        draft.copy(
+                                            date = next.toLocalDate(),
+                                            time = next.toLocalTime(),
+                                        )
+                                    } else {
+                                        draft.copy(date = null, time = null)
+                                    }
+                                },
+                                icon = R.drawable.ic_calendar,
+                                verticalPadding = if (scheduled) 13.dp else 9.dp,
+                            )
+                            AnimatedVisibility(
+                                visible = scheduled,
+                                enter = expandVertically(tween(200, easing = FastOutSlowInEasing)) +
+                                    fadeIn(tween(150)),
+                                exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+                            ) {
+                                Column {
+                                    Row(Modifier.fillMaxWidth()) {
+                                        SettingRow(
+                                            title = stringResource(R.string.setting_date),
+                                            summary = dateSummary,
+                                            summaryFontSize = 12.sp,
+                                            summaryTopPadding = 0.dp,
+                                            icon = R.drawable.ic_calendar_event,
+                                            onClick = { showDate = true },
+                                            modifier = Modifier.weight(1f),
+                                            centerContent = true,
+                                            verticalPadding = 6.dp,
+                                        )
+                                        SettingRow(
+                                            title = stringResource(R.string.setting_time),
+                                            summary = timeSummary,
+                                            summaryFontSize = 12.sp,
+                                            summaryTopPadding = 0.dp,
+                                            icon = R.drawable.ic_clock,
+                                            onClick = { showTime = true },
+                                            modifier = Modifier.weight(1f),
+                                            centerContent = true,
+                                            verticalPadding = 6.dp,
+                                        )
+                                    }
+                                    PillSelector(
+                                        options = alertOptions,
+                                        selected = draft.alertStyle,
+                                        onSelect = { style -> draft = draft.copy(alertStyle = style) },
+                                        iconOf = { style -> style.iconRes },
+                                        chipPadding = PaddingValues(horizontal = 28.dp, vertical = 7.dp),
+                                        modifier = Modifier.padding(
+                                            start = 20.dp,
+                                            top = 13.dp,
+                                            end = 20.dp,
+                                            bottom = 10.dp,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                    }
                     EditorTextLink(
                         icon = R.drawable.ic_edit,
                         label = stringResource(R.string.more_options),
                         onClick = {
                             hideInput()
-                            onMoreOptions(draft)
+                            onMoreOptions(effectiveDraft)
                         },
                     )
                 }
@@ -400,7 +505,7 @@ fun QuickAddDialog(
                         {
                             if (canSave) {
                                 hideInput()
-                                onSave(draft)
+                                onSave(effectiveDraft)
                             }
                         },
                         Modifier.weight(1f),
@@ -468,6 +573,31 @@ fun QuickAddDialog(
             initialTime = draft.time,
         )
     }
+
+    if (showSnooze) {
+        SnoozeDialog(
+            initialMinutes = draft.snoozeMinutes,
+            onConfirm = { value ->
+                draft = draft.copy(snoozeMinutes = value)
+                showSnooze = false
+            },
+            onDismiss = { showSnooze = false },
+        )
+    }
+
+    if (showUrgent) {
+        val initialUrgency = draft.urgency ?: realertSeed()
+        UrgentScreen(
+            initial = initialUrgency,
+            onDone = { value ->
+                urgentSeed = value
+                urgentSeedSet = true
+                draft = draft.copy(urgency = value)
+                showUrgent = false
+            },
+            onBack = { showUrgent = false },
+        )
+    }
 }
 
 @Composable
@@ -489,11 +619,11 @@ private fun QuickTogglePill(
         label = "quickPillInk",
     )
     Row(
-        modifier.fillMaxWidth().heightIn(min = 38.dp)
+        modifier.fillMaxWidth().heightIn(min = 42.dp)
             .clip(CircleShape)
             .background(fill)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -501,12 +631,12 @@ private fun QuickTogglePill(
             painterResource(icon),
             contentDescription = null,
             tint = ink,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(17.dp),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(7.dp))
         Text(
             label,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             fontWeight = if (checked) FontWeight.Bold else FontWeight.SemiBold,
             color = ink,
             maxLines = 1,

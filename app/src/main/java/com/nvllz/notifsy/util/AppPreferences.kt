@@ -29,6 +29,12 @@ import java.util.Locale
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
 
+enum class QuickBodyMode {
+    ALWAYS_VISIBLE,
+    COLLAPSIBLE,
+    HIDDEN,
+}
+
 object AppPreferences {
     data class NewReminderDefaults(
         val alertStyle: ScheduledAlert,
@@ -58,6 +64,12 @@ object AppPreferences {
         val screenPrivacy: Boolean? = null,
         val snoozeAskEachTime: Boolean? = null,
         val realertPreset: RealertPreset? = null,
+        val quickBodyMode: QuickBodyMode? = null,
+        val quickShowColorIcon: Boolean? = null,
+        val quickShowRealert: Boolean? = null,
+        val quickShowSnooze: Boolean? = null,
+        val quickAllowLockedScreen: Boolean? = null,
+        val quickShowSchedule: Boolean? = null,
     )
 
     object PreferenceKeys {
@@ -81,6 +93,12 @@ object AppPreferences {
         val SCREEN_PRIVACY = booleanPreferencesKey("screen_privacy")
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val QUICK_BODY_MODE = stringPreferencesKey("quick_body_mode")
+        val QUICK_SHOW_COLOR_ICON = booleanPreferencesKey("quick_show_color_icon")
+        val QUICK_SHOW_REALERT = booleanPreferencesKey("quick_show_realert")
+        val QUICK_SHOW_SNOOZE = booleanPreferencesKey("quick_show_snooze")
+        val QUICK_ALLOW_LOCKED_SCREEN = booleanPreferencesKey("quick_allow_locked_screen")
+        val QUICK_SHOW_SCHEDULE = booleanPreferencesKey("quick_show_schedule")
     }
 
     lateinit var dataStore: DataStore<Preferences>
@@ -104,6 +122,12 @@ object AppPreferences {
         val screenPrivacy: Boolean,
         val biometricLock: Boolean,
         val onboardingCompleted: Boolean,
+        val quickBodyMode: QuickBodyMode,
+        val quickShowColorIcon: Boolean,
+        val quickShowRealert: Boolean,
+        val quickShowSnooze: Boolean,
+        val quickAllowLockedScreen: Boolean,
+        val quickShowSchedule: Boolean,
     )
 
     private val snapshotScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -189,6 +213,26 @@ object AppPreferences {
     private fun Preferences.onboardingCompletedValue(): Boolean =
         this[PreferenceKeys.ONBOARDING_COMPLETED] ?: false
 
+    private fun Preferences.quickBodyModeValue(): QuickBodyMode =
+        this[PreferenceKeys.QUICK_BODY_MODE]
+            ?.let { stored -> runCatching { QuickBodyMode.valueOf(stored) }.getOrNull() }
+            ?: QuickBodyMode.COLLAPSIBLE
+
+    private fun Preferences.quickShowColorIconValue(): Boolean =
+        this[PreferenceKeys.QUICK_SHOW_COLOR_ICON] ?: true
+
+    private fun Preferences.quickShowRealertValue(): Boolean =
+        this[PreferenceKeys.QUICK_SHOW_REALERT] ?: false
+
+    private fun Preferences.quickShowSnoozeValue(): Boolean =
+        this[PreferenceKeys.QUICK_SHOW_SNOOZE] ?: false
+
+    private fun Preferences.quickAllowLockedScreenValue(): Boolean =
+        this[PreferenceKeys.QUICK_ALLOW_LOCKED_SCREEN] ?: true
+
+    private fun Preferences.quickShowScheduleValue(): Boolean =
+        this[PreferenceKeys.QUICK_SHOW_SCHEDULE] ?: true
+
     private fun Preferences.toSnapshot(): Snapshot = Snapshot(
         theme = themeValue(),
         dateFormat = dateFormatValue(),
@@ -207,6 +251,12 @@ object AppPreferences {
         screenPrivacy = screenPrivacyValue(),
         biometricLock = biometricLockValue(),
         onboardingCompleted = onboardingCompletedValue(),
+        quickBodyMode = quickBodyModeValue(),
+        quickShowColorIcon = quickShowColorIconValue(),
+        quickShowRealert = quickShowRealertValue(),
+        quickShowSnooze = quickShowSnoozeValue(),
+        quickAllowLockedScreen = quickAllowLockedScreenValue(),
+        quickShowSchedule = quickShowScheduleValue(),
     )
 
     fun themeFlow(): Flow<String> = dataStore.data.map { it.themeValue() }
@@ -404,6 +454,74 @@ object AppPreferences {
         snapshot = dataStore.edit { it[PreferenceKeys.ONBOARDING_COMPLETED] = value }.toSnapshot()
     }
 
+    fun quickBodyModeFlow(): Flow<QuickBodyMode> =
+        dataStore.data.map { it.quickBodyModeValue() }
+
+    val quickBodyMode: QuickBodyMode
+        get() = snapshot?.quickBodyMode ?: runBlocking { quickBodyModeFlow().first() }
+
+    suspend fun setQuickBodyMode(value: QuickBodyMode) {
+        snapshot = dataStore.edit { it[PreferenceKeys.QUICK_BODY_MODE] = value.name }.toSnapshot()
+    }
+
+    fun quickShowColorIconFlow(): Flow<Boolean> =
+        dataStore.data.map { it.quickShowColorIconValue() }
+
+    val quickShowColorIcon: Boolean
+        get() = snapshot?.quickShowColorIcon ?: runBlocking {
+            quickShowColorIconFlow().first()
+        }
+
+    suspend fun setQuickShowColorIcon(value: Boolean) {
+        snapshot = dataStore.edit {
+            it[PreferenceKeys.QUICK_SHOW_COLOR_ICON] = value
+        }.toSnapshot()
+    }
+
+    fun quickShowRealertFlow(): Flow<Boolean> =
+        dataStore.data.map { it.quickShowRealertValue() }
+
+    val quickShowRealert: Boolean
+        get() = snapshot?.quickShowRealert ?: runBlocking { quickShowRealertFlow().first() }
+
+    suspend fun setQuickShowRealert(value: Boolean) {
+        snapshot = dataStore.edit { it[PreferenceKeys.QUICK_SHOW_REALERT] = value }.toSnapshot()
+    }
+
+    fun quickShowSnoozeFlow(): Flow<Boolean> =
+        dataStore.data.map { it.quickShowSnoozeValue() }
+
+    val quickShowSnooze: Boolean
+        get() = snapshot?.quickShowSnooze ?: runBlocking { quickShowSnoozeFlow().first() }
+
+    suspend fun setQuickShowSnooze(value: Boolean) {
+        snapshot = dataStore.edit { it[PreferenceKeys.QUICK_SHOW_SNOOZE] = value }.toSnapshot()
+    }
+
+    fun quickAllowLockedScreenFlow(): Flow<Boolean> =
+        dataStore.data.map { it.quickAllowLockedScreenValue() }
+
+    val quickAllowLockedScreen: Boolean
+        get() = snapshot?.quickAllowLockedScreen ?: runBlocking {
+            quickAllowLockedScreenFlow().first()
+        }
+
+    suspend fun setQuickAllowLockedScreen(value: Boolean) {
+        snapshot = dataStore.edit {
+            it[PreferenceKeys.QUICK_ALLOW_LOCKED_SCREEN] = value
+        }.toSnapshot()
+    }
+
+    fun quickShowScheduleFlow(): Flow<Boolean> =
+        dataStore.data.map { it.quickShowScheduleValue() }
+
+    val quickShowSchedule: Boolean
+        get() = snapshot?.quickShowSchedule ?: runBlocking { quickShowScheduleFlow().first() }
+
+    suspend fun setQuickShowSchedule(value: Boolean) {
+        snapshot = dataStore.edit { it[PreferenceKeys.QUICK_SHOW_SCHEDULE] = value }.toSnapshot()
+    }
+
     fun newReminderDefaults(): NewReminderDefaults {
         val current = snapshot ?: runBlocking {
             dataStore.data.first().toSnapshot().also { snapshot = it }
@@ -470,6 +588,24 @@ object AppPreferences {
             }
             settings.screenPrivacy?.let {
                 prefs[PreferenceKeys.SCREEN_PRIVACY] = it
+            }
+            settings.quickBodyMode?.let {
+                prefs[PreferenceKeys.QUICK_BODY_MODE] = it.name
+            }
+            settings.quickShowColorIcon?.let {
+                prefs[PreferenceKeys.QUICK_SHOW_COLOR_ICON] = it
+            }
+            settings.quickShowRealert?.let {
+                prefs[PreferenceKeys.QUICK_SHOW_REALERT] = it
+            }
+            settings.quickShowSnooze?.let {
+                prefs[PreferenceKeys.QUICK_SHOW_SNOOZE] = it
+            }
+            settings.quickAllowLockedScreen?.let {
+                prefs[PreferenceKeys.QUICK_ALLOW_LOCKED_SCREEN] = it
+            }
+            settings.quickShowSchedule?.let {
+                prefs[PreferenceKeys.QUICK_SHOW_SCHEDULE] = it
             }
         }.toSnapshot()
     }
