@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -108,6 +109,7 @@ fun SettingRow(
     enabled: Boolean = true,
     role: Role = Role.Button,
     onClick: (() -> Unit)? = null,
+    onDisabledClick: (() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     reserveIconSpace: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
@@ -123,16 +125,31 @@ fun SettingRow(
     Row(
         modifier.fillMaxWidth()
             .then(
-                if (onClick != null) {
-                    Modifier.clickable(
+                when {
+                    onClick == null -> Modifier
+                    enabled -> Modifier.clickable(
                         interactionSource = interaction,
                         indication = null,
-                        enabled = enabled,
+                        enabled = true,
                         role = role,
                         onClick = onClick,
                     )
-                } else {
-                    Modifier
+                    onDisabledClick != null -> Modifier
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            enabled = true,
+                            role = role,
+                            onClick = onDisabledClick,
+                        )
+                        .semantics { disabled() }
+                    else -> Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = false,
+                        role = role,
+                        onClick = onClick,
+                    )
                 },
             )
             .alpha(if (enabled) 1f else 0.45f)
@@ -238,6 +255,7 @@ fun SwitchSetting(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onDisabledClick: (() -> Unit)? = null,
     summary: String? = null,
     icon: Int? = null,
     enabled: Boolean = true,
@@ -260,6 +278,7 @@ fun SwitchSetting(
         horizontalPadding = horizontalPadding,
         animateSummary = animateSummary,
         onClick = { onCheckedChange(!checked) },
+        onDisabledClick = onDisabledClick,
         trailing = {
             if (onSettingsClick != null) {
                 AnimatedVisibility(

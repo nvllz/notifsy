@@ -140,6 +140,8 @@
     <string name="setting_dismissible">Pinned</string>
     <string name="temporary_summary">Delete the reminder once marked as done or archived.</string>
     <string name="dismissible_summary">Prevent swiping the reminder away from the notification area.</string>
+    <string name="repeat_temporary_disabled">You can\'t repeat a temporary reminder</string>
+    <string name="temporary_repeat_disabled">You can\'t make a repeating reminder temporary</string>
 
     <!-- Screen: Create / edit reminder - alerts -->
     <string name="alert_style">Alert style</string>

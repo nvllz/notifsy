@@ -79,6 +79,7 @@ import com.nvllz.notifsy.ui.components.FormTextField
 import com.nvllz.notifsy.ui.components.FullScreenOverlay
 import com.nvllz.notifsy.ui.components.HintNote
 import com.nvllz.notifsy.ui.components.IconDialog
+import com.nvllz.notifsy.ui.components.LocalToast
 import com.nvllz.notifsy.ui.components.NotifsyDialog
 import com.nvllz.notifsy.ui.components.PillSelector
 import com.nvllz.notifsy.ui.components.RepeatScreen
@@ -121,6 +122,7 @@ fun ReminderEditor(
     clock: Clock = SystemZoneClock,
 ) {
     val context = LocalContext.current
+    val toast = LocalToast.current
     val datePattern = remember { AppPreferences.dateFormat }
     val firstDayOfWeek = remember { AppPreferences.firstDayOfWeek.toDayOfWeek() }
     val is24Hour = rememberIs24HourFormat()
@@ -471,6 +473,9 @@ fun ReminderEditor(
                                     },
                                     icon = R.drawable.ic_repeat,
                                     enabled = !draft.temporary,
+                                    onDisabledClick = {
+                                        toast.show(context.getString(R.string.repeat_temporary_disabled))
+                                    },
                                 )
                                 AnimatedVisibility(
                                     visible = repetition != null,
@@ -501,6 +506,9 @@ fun ReminderEditor(
                             summary = stringResource(R.string.temporary_summary),
                             icon = R.drawable.ic_circle_dashed,
                             enabled = repetition == null,
+                            onDisabledClick = {
+                                toast.show(context.getString(R.string.temporary_repeat_disabled))
+                            },
                         )
                         SettingDivider()
                         SwitchSetting(
