@@ -363,7 +363,7 @@ fun ReminderOverviewDialog(
                     }
                     reminder.urgency?.let {
                         OverviewValue(
-                            icon = R.drawable.ic_badge_exclamation,
+                            icon = R.drawable.ic_realert,
                             value = stringResource(R.string.urgent_title),
                         )
                     }

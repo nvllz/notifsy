@@ -380,7 +380,7 @@ fun QuickAddDialog(
                                     },
                                     summary = urgencySummary
                                         ?: stringResource(R.string.urgent_off),
-                                    icon = R.drawable.ic_badge_exclamation,
+                                    icon = R.drawable.ic_realert,
                                     onSettingsClick = {
                                         hideInput()
                                         showUrgent = true

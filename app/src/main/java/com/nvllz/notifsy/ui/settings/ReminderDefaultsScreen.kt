@@ -162,7 +162,7 @@ fun ReminderDefaultsScreen(onBack: () -> Unit) {
                     SettingRow(
                         title = stringResource(R.string.setting_default_realert),
                         summary = realertPresetSummary(context, storedRealertPreset),
-                        icon = R.drawable.ic_badge_exclamation,
+                        icon = R.drawable.ic_realert,
                         onClick = { showRealertPreset = true },
                     )
                     SettingDivider()

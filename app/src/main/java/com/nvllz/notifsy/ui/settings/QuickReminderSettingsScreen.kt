@@ -120,7 +120,7 @@ fun QuickReminderSettingsScreen(onBack: () -> Unit) {
                     SwitchSetting(
                         title = stringResource(R.string.setting_quick_show_realert),
                         summary = stringResource(R.string.setting_quick_show_realert_summary),
-                        icon = R.drawable.ic_badge_exclamation,
+                        icon = R.drawable.ic_realert,
                         checked = storedShowRealert,
                         onCheckedChange = { value ->
                             scope.launch { AppPreferences.setQuickShowRealert(value) }

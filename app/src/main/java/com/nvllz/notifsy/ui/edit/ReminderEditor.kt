@@ -541,7 +541,7 @@ fun ReminderEditor(
                                 }
                             },
                             summary = urgencySummary ?: stringResource(R.string.urgent_off),
-                            icon = R.drawable.ic_badge_exclamation,
+                            icon = R.drawable.ic_realert,
                             onSettingsClick = openUrgent,
                             settingsContentDescription = stringResource(
                                 R.string.realert_settings_description,

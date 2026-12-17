@@ -303,7 +303,7 @@ private fun ReminderMeta(
     }
     reminder.urgency?.let {
         InfoLine(
-            R.drawable.ic_badge_exclamation,
+            R.drawable.ic_realert,
             stringResource(R.string.urgent_title),
         )
     }
