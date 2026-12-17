@@ -14,6 +14,7 @@ import com.nvllz.notifsy.data.ReminderRepository
 import com.nvllz.notifsy.data.Repetition
 import com.nvllz.notifsy.data.RepetitionType
 import com.nvllz.notifsy.data.ScheduledAlert
+import com.nvllz.notifsy.data.Urgency
 import com.nvllz.notifsy.ui.components.ChoiceDialog
 import com.nvllz.notifsy.ui.components.LocalToast
 import com.nvllz.notifsy.ui.components.SectionLabel
@@ -111,7 +112,17 @@ private suspend fun generateMockReminders(repository: ReminderRepository) {
 
     val drafts = listOf(
         mockDraft("Notification 1", "Mock immediate reminder", 0),
-        mockDraft("Notification 2", "Mock reminder due in five minutes", 1, now.plusMinutes(5)),
+        mockDraft(
+            "Notification 2",
+            "Mock reminder due in five minutes",
+            1,
+            now.plusMinutes(5),
+            urgency = Urgency(
+                intervalMinutes = 5,
+                maxRealerts = 3,
+                soundMode = ScheduledAlert.RING_VIBRATE,
+            ),
+        ),
         mockDraft(
             "Notification 3",
             "Mock silent reminder in one hour",
@@ -181,6 +192,7 @@ private fun mockDraft(
     dismissible: Boolean = false,
     temporary: Boolean = false,
     icon: String = ReminderIcons.options.random().key,
+    urgency: Urgency? = null,
 ) = ReminderDraft(
     title = title,
     body = body,
@@ -191,5 +203,6 @@ private fun mockDraft(
     alertStyle = alertStyle,
     dismissible = dismissible,
     temporary = temporary,
+    urgency = urgency,
     icon = icon,
 )
