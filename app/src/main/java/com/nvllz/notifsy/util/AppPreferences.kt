@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -99,6 +100,9 @@ object AppPreferences {
         val QUICK_SHOW_SNOOZE = booleanPreferencesKey("quick_show_snooze")
         val QUICK_ALLOW_LOCKED_SCREEN = booleanPreferencesKey("quick_allow_locked_screen")
         val QUICK_SHOW_SCHEDULE = booleanPreferencesKey("quick_show_schedule")
+        val LAST_SEEN_ANNOUNCEMENT_VERSION = intPreferencesKey("last_seen_announcement_version")
+        val STAR_PROMPT_HANDLED = booleanPreferencesKey("star_prompt_handled")
+        val LAST_PROMPT_SHOWN_MS = longPreferencesKey("last_prompt_shown_ms")
     }
 
     lateinit var dataStore: DataStore<Preferences>
@@ -420,6 +424,33 @@ object AppPreferences {
 
     suspend fun setBackupIncludeReminders(value: Boolean) {
         dataStore.edit { it[PreferenceKeys.BACKUP_INCLUDE_REMINDERS] = value }
+    }
+
+    val lastSeenAnnouncementVersion: Int
+        get() = runBlocking {
+            dataStore.data.first()[PreferenceKeys.LAST_SEEN_ANNOUNCEMENT_VERSION] ?: 0
+        }
+
+    suspend fun setLastSeenAnnouncementVersion(value: Int) {
+        dataStore.edit { it[PreferenceKeys.LAST_SEEN_ANNOUNCEMENT_VERSION] = value }
+    }
+
+    val starPromptHandled: Boolean
+        get() = runBlocking {
+            dataStore.data.first()[PreferenceKeys.STAR_PROMPT_HANDLED] ?: false
+        }
+
+    suspend fun setStarPromptHandled(value: Boolean) {
+        dataStore.edit { it[PreferenceKeys.STAR_PROMPT_HANDLED] = value }
+    }
+
+    val lastPromptShownMs: Long
+        get() = runBlocking {
+            dataStore.data.first()[PreferenceKeys.LAST_PROMPT_SHOWN_MS] ?: 0L
+        }
+
+    suspend fun setLastPromptShownMs(value: Long) {
+        dataStore.edit { it[PreferenceKeys.LAST_PROMPT_SHOWN_MS] = value }
     }
 
     fun screenPrivacyFlow(): Flow<Boolean> =

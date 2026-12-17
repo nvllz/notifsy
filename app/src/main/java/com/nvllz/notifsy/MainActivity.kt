@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +31,9 @@ import com.nvllz.notifsy.backup.BackupManager
 import com.nvllz.notifsy.quick.QuickAddHandoff
 import com.nvllz.notifsy.ui.CreateRequest
 import com.nvllz.notifsy.ui.NotifsyApp
+import com.nvllz.notifsy.ui.announcement.AnnouncementManager
+import com.nvllz.notifsy.ui.announcement.AnnouncementSheet
+import com.nvllz.notifsy.ui.announcement.Kind
 import com.nvllz.notifsy.ui.lock.BiometricLockScreen
 import com.nvllz.notifsy.ui.onboarding.OnboardingFlow
 import com.nvllz.notifsy.ui.theme.NotifsyTheme
@@ -91,6 +95,13 @@ class MainActivity : FragmentActivity() {
                 .collectAsStateWithLifecycle(initialValue = remember { AppPreferences.onboardingCompleted })
             var onboardingFinished by rememberSaveable { mutableStateOf(false) }
             val showOnboarding = !onboardingCompleted && !onboardingFinished
+            var pendingAnnouncement by remember { mutableStateOf<Kind?>(null) }
+            val announcementScope = rememberCoroutineScope()
+            LaunchedEffect(showOnboarding, locked) {
+                if (!showOnboarding && !locked && pendingAnnouncement == null) {
+                    pendingAnnouncement = AnnouncementManager.pendingKind(this@MainActivity)
+                }
+            }
             NotifsyTheme(uiModeOverride = uiModeOverride) {
                 Box(Modifier.fillMaxSize()) {
                     val contentModifier = Modifier.fillMaxSize()
@@ -126,6 +137,19 @@ class MainActivity : FragmentActivity() {
                                     },
                                 )
                             }
+                        }
+                    }
+                    if (!locked) {
+                        pendingAnnouncement?.let { kind ->
+                            AnnouncementSheet(
+                                kind = kind,
+                                onDismiss = {
+                                    announcementScope.launch {
+                                        AnnouncementManager.markHandled(kind)
+                                        pendingAnnouncement = null
+                                    }
+                                },
+                            )
                         }
                     }
                     if (locked) {

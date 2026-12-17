@@ -571,6 +571,14 @@
     <string name="about_author">Author</string>
     <string name="about_author_summary" translatable="false">nvllz</string>
 
+    <!-- In-app announcements -->
+    <string name="announcement_dismiss">Got it</string>
+    <string name="translate">Translate</string>
+    <string name="star_title">Enjoying Notifsy?</string>
+    <string name="star_body">Notifsy is open source! If you find it useful, please give the project a star on GitHub. It helps others discover Notifsy and motivates me to keep improving it.</string>
+    <string name="star_button">Star on GitHub</string>
+    <string name="star_dismiss">No thanks</string>
+
     <!-- Dialogs -->
     <string name="discard_changes_title">Discard changes?</string>
     <string name="discard_changes_message">Your edits have not been saved.</string>
